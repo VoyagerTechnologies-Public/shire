@@ -23,8 +23,8 @@
 #      replaces a local build of the same tag, so run it where that is fine:
 #        tools/check-public-images.sh --pull "${IMAGE}:0.0.0"
 #
-FROM debian:trixie-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
-RUN apt-get update && apt-get install -y --no-install-recommends \
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     libzmq5 libgcrypt20 && rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.title="shire-native-runtime" \
       org.opencontainers.image.description="Shared native runtime dependencies for SHIRE" \

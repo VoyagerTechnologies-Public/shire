@@ -160,9 +160,9 @@ The build creates mission and spacecraft tagged runtime images for 42, Director,
 Component CLI images use the component name.
 The SHIRE development base compiles native programs but is not carried into those DRM runtime images.
 42, Director, Server, FSW, and CryptoLib share a Debian slim dependency base with ZeroMQ and libgcrypt, avoiding package installs during mission image builds.
-Yamcs uses a pinned Java 17 JRE dependency base with Python and curl for timeline setup and health checks.
+Yamcs uses a pinned Java 21 JRE dependency base with Python and curl for timeline setup and health checks.
 The viewer build uses Node 24 LTS.
-The Yamcs build uses Maven 3.9 and Java 17.
+The Yamcs build uses Maven 3.9 and Java 21.
 Both build tools stay out of the GSW runtime image.
 The runtime build uses the prepared local dependency images and the Dockerfiles in this checkout.
 

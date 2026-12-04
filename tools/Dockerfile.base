@@ -27,7 +27,7 @@
 # variable to it; CI uses the upstream image above when it is unset.
 #
 
-FROM debian:trixie-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -38,6 +38,7 @@ LABEL org.opencontainers.image.title="shire-base" \
 
 # Install all build and dev tools in a single layer:
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends \
     build-essential \
     cmake \
@@ -81,4 +82,4 @@ ARG GROUP_ID=1000
 RUN if ! getent group ${GROUP_ID} > /dev/null 2>&1; then \
         groupadd -g ${GROUP_ID} developer; \
     fi && \
-    useradd -u ${USER_ID} -g ${GROUP_ID} -m -s /bin/bash shire
+    useradd -l -u ${USER_ID} -g ${GROUP_ID} -m -s /bin/bash shire
