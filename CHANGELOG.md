@@ -49,6 +49,7 @@ The container images that the Makefile and CI use carry the placeholder tag `0.0
   - A 12 lesson plan for new space operations users, from Commissioning through Processor in the Loop, with a guide to writing a lesson
 - **Build, test, and repository**
   - Docker based build on Linux, Windows 11 with WSL 2, and Apple Silicon, with images under `ghcr.io/voyagertechnologies-public/`
+  - Public container images that CI pulls anonymously, so forks and mirrors run the standard workflows with no registry secrets, an optional `SHIRE_BUILD_IMAGE` repository variable for a fork's own image, and `tools/check-public-images.sh` to confirm anonymous access at image release
   - Flight software, component simulator, and Simulith unit tests with coverage uploaded to Codecov, a cyclomatic complexity report (`make complexity`), and a CI job for the Python tools, the YAMCS commander, and the YAMCS Java checks
   - External software as git submodules (`42`, cFE, OSAL, PSP, `elf2cfetbl`, nine cFS applications, `yamcs`, and CryptoLib), with a submodule workflow in the Atlas guides
   - `SBOM.md`, `sbom.cdx.json`, and `THIRD_PARTY_NOTICES.md` for licenses and provenance, Dependabot for GitHub Actions, Docker, pip, and Maven, and issue and pull request templates

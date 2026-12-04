@@ -29,6 +29,34 @@ make debug
 The repository is mounted at the same absolute path and the container runs with the host UID/GID.
 The debug container also receives the message queue, real time priority, and `SYS_NICE` settings used by the FSW build.
 
+## Public images and registry access
+
+The five dependency images are public packages under `ghcr.io/voyagertechnologies-public/`: `shire-base`, `shire-native-runtime`, `shire-viewer-base`, `shire-yamcs`, and `shire-yamcs-runtime`.
+A public source repository does not make its GHCR packages public, so each package carries its own visibility setting.
+
+The standard workflows need no GHCR login, personal access token, or package access approval.
+This holds for local builds and for the CI workflow in a fork or mirror, including pull requests from forks.
+The CI job containers pull the build image anonymously and use no `container.credentials`.
+Do not add credentials to a job that uses a public image, because a downstream `GITHUB_TOKEN` has no rights on the upstream packages and the pull then fails with `403 Forbidden`.
+
+A fork that maintains its own public copy of the build image can set the `SHIRE_BUILD_IMAGE` repository variable under Settings, Secrets and variables, Actions, Variables.
+CI uses that image for its job containers and falls back to the upstream `shire-base` tag when the variable is unset or empty.
+For local builds, `BUILD_IMAGE` plays the same role.
+
+Fork and mirror runs skip the Codecov upload, which only the upstream repository performs.
+The builds, tests, and coverage artifacts still run.
+
+Anyone who publishes the images checks anonymous access as part of the release.
+The final steps in each image's Dockerfile header make the package public and then run this from the repository root:
+
+```bash
+tools/check-public-images.sh --pull
+```
+
+The script uses an empty Docker configuration, so stored credentials cannot hide a package that is still private.
+Without `--pull` it reads only the manifests and confirms the `linux/amd64` and `linux/arm64` platforms, which leaves locally built images untouched.
+With `--pull` it also pulls each image, which replaces a local build of the same name.
+
 ## Offline source builds
 
 Run `make container` once while connected to prepare five local images: the SHIRE compiler/orchestrator, shared native runtime libraries, lockfile-matched viewer build environment, pre-resolved Yamcs Maven build environment, and Yamcs JRE runtime dependencies.

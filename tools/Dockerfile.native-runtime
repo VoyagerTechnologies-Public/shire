@@ -16,6 +16,12 @@
 #          --tag "${IMAGE}:0.0.0" --push -f tools/Dockerfile.native-runtime tools
 #   5. Verify the published platforms:
 #        docker buildx imagetools inspect "${IMAGE}:0.0.0"
+#   6. Make the package public (new packages start private): organization
+#      Packages > the package > Package settings > Change visibility >
+#      Public, then link it to the shire repository.
+#   7. Verify anonymous access with an empty Docker config, no login. --pull
+#      replaces a local build of the same tag, so run it where that is fine:
+#        tools/check-public-images.sh --pull "${IMAGE}:0.0.0"
 #
 FROM debian:trixie-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
 RUN apt-get update && apt-get install -y --no-install-recommends \

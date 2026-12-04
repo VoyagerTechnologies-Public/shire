@@ -31,6 +31,9 @@ Use a supported Linux environment or Windows 11 with WSL 2 and install these pre
 * Git
 * Python 3 with PyYAML (`python3 -c "import yaml"`)
 
+No registry login or access token is needed: the container images are public.
+See [Docker and Containers](atlas/docs/manual/how-to/docker.md) for forks and mirrors.
+
 Once they are installed, you can:
 
 * Clone
