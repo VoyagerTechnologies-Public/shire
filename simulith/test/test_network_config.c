@@ -5,6 +5,7 @@
 #include <signal.h>
 #include <arpa/inet.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 static pid_t server_pid = -1;
@@ -23,6 +24,8 @@ void setUp(void)
     unsetenv("SIMULITH_DEVICE_TRANSPORT");
     unsetenv("SIMULITH_DEVICE_HOST");
     unsetenv("SIMULITH_DEVICE_BIND");
+    unsetenv("SIMULITH_GSW_HOST");
+    unsetenv("SIMULITH_WATCHDOG_SECONDS");
 }
 
 void tearDown(void)
@@ -162,6 +165,11 @@ static void exercise_tcp_phases_pause_step_and_completion_barrier(const char *st
     setenv("SIMULITH_PUB_BIND", "tcp://127.0.0.1:51321", 1);
     setenv("SIMULITH_REP_BIND", "tcp://127.0.0.1:51322", 1);
     setenv("SIMULITH_START_PAUSED", start_paused, 1);
+    /* The server resolves its ground-software host before it starts ticking.
+     * A name lookup can stall past the 20 s receive timeout below on a host
+     * with a slow resolver, so give it a numeric address and skip DNS. */
+    setenv("SIMULITH_GSW_HOST", "127.0.0.1", 1);
+    setenv("SIMULITH_WATCHDOG_SECONDS", "0.05", 1); /* so a short stall below is reported */
     /* CLI pause must also hold the initial tick when the environment says run. */
     if (strcmp(start_paused, "1") != 0)
         TEST_ASSERT_EQUAL_INT(6, write(input[1], "pause\n", 6));
@@ -214,6 +222,21 @@ static void exercise_tcp_phases_pause_step_and_completion_barrier(const char *st
             TEST_ASSERT_EQUAL_UINT(phase, tick.phase);
             /* Neither the next phase nor the next tick can bypass unfinished work. */
             TEST_ASSERT_EQUAL_INT(0, zmq_poll(&item, 1, 30));
+            if (sequence == 0 && phase == 1)
+            {
+                /* A message too large for the server's receive buffer is rejected and
+                 * does not count as this phase's completion. */
+                char oversized[200];
+                memset(oversized, 'x', sizeof(oversized));
+                TEST_ASSERT_EQUAL_INT((int)sizeof(oversized),
+                                      zmq_send(requester, oversized, sizeof(oversized), 0));
+                TEST_ASSERT_EQUAL_INT(12, zmq_recv(requester, reply, sizeof(reply), 0));
+                TEST_ASSERT_EQUAL_MEMORY("ERR_PROTOCOL", reply, 12);
+                /* Hold the completion back past the server's 200 ms receive poll, so
+                 * an idle iteration finds the shortened watchdog interval expired. */
+                struct timespec stall = {.tv_sec = 0, .tv_nsec = 300000000L};
+                nanosleep(&stall, NULL);
+            }
             char completion[80];
             int length = snprintf(completion, sizeof(completion), "COMPLETE %" PRIu64 " %u probe", sequence, phase);
             TEST_ASSERT_EQUAL_INT(length, zmq_send(requester, completion, (size_t)length, 0));

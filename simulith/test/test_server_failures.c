@@ -82,6 +82,10 @@ int __wrap_fcntl(int fd, int cmd, ...)
 
 struct hostent *__wrap_gethostbyname(const char *name)
 {
+    /* The default ground-software name is answered as unresolvable here, so
+     * these tests never wait on a real resolver. */
+    if (name != NULL && strcmp(name, "shire-gsw") == 0)
+        return NULL;
     if (failure == FAIL_STATUS_HOST_EMPTY_ADDR_LIST)
     {
         static struct hostent empty_addr_host;

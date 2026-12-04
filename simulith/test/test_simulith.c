@@ -1,5 +1,8 @@
+#define _GNU_SOURCE /* RTLD_NEXT, for the resolver override below */
 #include "simulith.h"
 #include "unity.h"
+#include <dlfcn.h>
+#include <netdb.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <signal.h>
@@ -13,6 +16,22 @@
 #include <zmq.h>
 
 #include "test_sleep.h"
+
+/* The status-socket tests exercise the default "shire-gsw" ground-software
+ * name and rely on it not resolving, which sends them down the loopback
+ * fallback. Answer that name here, as unresolvable, so those tests never wait
+ * on a real resolver and behave the same inside a network where the name
+ * does resolve. This executable's definition takes precedence over libc's for
+ * the calls made from libsimulith.so; every other name still reaches libc. */
+struct hostent *gethostbyname(const char *name)
+{
+    static struct hostent *(*real_gethostbyname)(const char *);
+    if (name != NULL && strcmp(name, "shire-gsw") == 0)
+        return NULL;
+    if (real_gethostbyname == NULL)
+        real_gethostbyname = (struct hostent *(*)(const char *))dlsym(RTLD_NEXT, "gethostbyname");
+    return real_gethostbyname(name);
+}
 
 #define INVALID_ADDR "invalid://address"
 #define CLIENT_ID    "test_client"
@@ -201,6 +220,38 @@ static void test_server_periodic_broadcast_reporting(void)
             report_count++;
     fclose(log);
     TEST_ASSERT_EQUAL_INT(2, report_count);
+    unlink(log_path);
+}
+
+static void test_server_periodic_report_names_unbounded_speed(void)
+{
+    static const char pub[] = "ipc:///tmp/simulith-report-max-pub.sock";
+    static const char rep[] = "ipc:///tmp/simulith-report-max-rep.sock";
+    static const char log_path[] = "/tmp/simulith.log";
+    char line[256];
+    int max_reports = 0;
+    int paused = 0;
+    double speed = 1.0;
+
+    unlink(log_path);
+    setenv("SIMULITH_LOG_MODE", "file", 1);
+    simulith_log_reset_for_tests();
+    TEST_ASSERT_EQUAL_INT(0, simulith_server_init(pub, rep, 1, INTERVAL_NS));
+    /* "speed max" leaves the attempted speed at zero, which the report prints as "max". */
+    TEST_ASSERT_EQUAL_INT(0, simulith_server_process_cli_command_for_test("speed max\n", &paused, &speed));
+    simulith_server_broadcast_for_test(10000000000ULL);
+    TEST_ASSERT_EQUAL_INT(0, simulith_server_process_cli_command_for_test("speed 1\n", &paused, &speed));
+    simulith_server_shutdown();
+    simulith_log_reset_for_tests();
+    unsetenv("SIMULITH_LOG_MODE");
+
+    FILE *log = fopen(log_path, "r");
+    TEST_ASSERT_NOT_NULL(log);
+    while (fgets(line, sizeof(line), log) != NULL)
+        if (strstr(line, "Simulation time:") != NULL && strstr(line, "Attempted speed: max") != NULL)
+            max_reports++;
+    fclose(log);
+    TEST_ASSERT_EQUAL_INT(1, max_reports);
     unlink(log_path);
 }
 
@@ -546,7 +597,9 @@ static void test_server_status_socket_resolves_configured_hostname(void)
     simulith_server_shutdown();
 
     close(receiver);
-    unsetenv("SIMULITH_GSW_HOST");
+    /* Restore the numeric host the test runner pins, not an unset variable, so
+     * later tests and the server processes they start never resolve a name. */
+    setenv("SIMULITH_GSW_HOST", "127.0.0.1", 1);
 }
 
 static void test_server_send_status_update_serializes_packet(void)
@@ -587,7 +640,7 @@ static void test_server_send_status_update_serializes_packet(void)
 
     close(receiver);
     simulith_server_shutdown();
-    unsetenv("SIMULITH_GSW_HOST");
+    setenv("SIMULITH_GSW_HOST", "127.0.0.1", 1);
 }
 
 static void test_server_poll_dispatch_without_backdoor_socket(void)
@@ -669,6 +722,35 @@ static void test_server_poll_dispatch_ignores_empty_datagram(void)
     TEST_ASSERT_EQUAL_INT(0, simulith_server_poll_and_dispatch_commands_for_test(&paused, &speed));
     TEST_ASSERT_EQUAL_INT(0, paused);
 
+    simulith_server_shutdown();
+}
+
+static void test_server_poll_dispatch_reads_queued_cli_lines(void)
+{
+    /* Two CLI lines already waiting in stdin must both be dispatched, one per
+     * poll. A buffered fgets() would take both out of the pipe on the first
+     * poll, and select() would then report stdin empty, losing "resume". */
+    simulith_server_shutdown();
+
+    int input_pipe[2];
+    TEST_ASSERT_EQUAL_INT(0, pipe(input_pipe));
+    int saved_stdin = dup(STDIN_FILENO);
+    TEST_ASSERT_GREATER_OR_EQUAL_INT(0, saved_stdin);
+    TEST_ASSERT_EQUAL_INT(STDIN_FILENO, dup2(input_pipe[0], STDIN_FILENO));
+    clearerr(stdin); /* an earlier poll may have hit EOF on the original stdin */
+    TEST_ASSERT_EQUAL_INT(12, (int)write(input_pipe[1], "step\nresume\n", 12));
+
+    int paused = 0;
+    double speed = 1.0;
+    TEST_ASSERT_EQUAL_INT(0, simulith_server_poll_and_dispatch_commands_for_test(&paused, &speed));
+    TEST_ASSERT_EQUAL_INT(1, paused);
+    TEST_ASSERT_EQUAL_INT(0, simulith_server_poll_and_dispatch_commands_for_test(&paused, &speed));
+    TEST_ASSERT_EQUAL_INT(0, paused);
+
+    dup2(saved_stdin, STDIN_FILENO);
+    close(saved_stdin);
+    close(input_pipe[0]);
+    close(input_pipe[1]);
     simulith_server_shutdown();
 }
 
@@ -1173,6 +1255,7 @@ int main(void)
     RUN_TEST(test_server_init_invalid_address);
     RUN_TEST(test_server_init_invalid_params);
     RUN_TEST(test_server_periodic_broadcast_reporting);
+    RUN_TEST(test_server_periodic_report_names_unbounded_speed);
     RUN_TEST(test_server_cli_command_parser);
     RUN_TEST(test_server_backdoor_command_parser);
     RUN_TEST(test_server_backdoor_set_speed_rejects_wrong_payload_len);
@@ -1188,6 +1271,7 @@ int main(void)
     RUN_TEST(test_server_poll_dispatch_without_backdoor_socket);
     RUN_TEST(test_server_poll_dispatch_delivers_backdoor_datagram);
     RUN_TEST(test_server_poll_dispatch_ignores_empty_datagram);
+    RUN_TEST(test_server_poll_dispatch_reads_queued_cli_lines);
     RUN_TEST(test_client_init_invalid_address);
     RUN_TEST(test_client_init_invalid_params);
     RUN_TEST(test_client_handshake_no_server);
