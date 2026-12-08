@@ -89,7 +89,7 @@ The first build needs access to these services:
 * The Debian package mirrors, Maven Central, and the npm registry, for packages installed while building images
 * The Python package index, for the packages listed in `tools/requirements.txt` and `tools/requirements-host.txt`
 
-`make container` builds the five `ghcr.io/voyagertechnologies-public/...:0.0.0` dependency images from this checkout, and later builds use them with `--pull=false`.
+`make container` builds the five `ghcr.io/voyagertechnologies-public/...:0.0.1` dependency images from this checkout, and later builds use them with `--pull=false`.
 Neither `make` nor `make container` pulls those images from GitHub Container Registry.
 After the dependency images exist, `make` builds the mission images without network access.
 Corporate proxies, DNS filtering, or rate limits can prevent an otherwise correct installation.

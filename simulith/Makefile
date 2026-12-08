@@ -4,7 +4,7 @@
 export BUILDDIR ?= $(CURDIR)/build
 export TOPDIR ?= $(CURDIR)/..
 
-export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.0
+export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.1
 export CONTAINER_NAME ?= shire-simulith
 export RUNTIME_DIRECTOR_NAME ?= shire-director-$(MISSION)
 export RUNTIME_SERVER_NAME ?= shire-server-$(MISSION)

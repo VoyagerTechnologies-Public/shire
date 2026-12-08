@@ -3,11 +3,11 @@
 .DEFAULT_GOAL := build
 
 # Build image name
-export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-NATIVE_RUNTIME_IMAGE := ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.0
-VIEWER_BASE_IMAGE := ghcr.io/voyagertechnologies-public/shire-viewer-base:0.0.0
-YAMCS_BUILD_IMAGE := ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.0
-YAMCS_RUNTIME_IMAGE := ghcr.io/voyagertechnologies-public/shire-yamcs-runtime:0.0.0
+export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.1
+NATIVE_RUNTIME_IMAGE := ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.1
+VIEWER_BASE_IMAGE := ghcr.io/voyagertechnologies-public/shire-viewer-base:0.0.1
+YAMCS_BUILD_IMAGE := ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.1
+YAMCS_RUNTIME_IMAGE := ghcr.io/voyagertechnologies-public/shire-yamcs-runtime:0.0.1
 OFFLINE_IMAGES := $(BUILD_IMAGE) $(NATIVE_RUNTIME_IMAGE) $(VIEWER_BASE_IMAGE) $(YAMCS_BUILD_IMAGE) $(YAMCS_RUNTIME_IMAGE)
 
 # Common paths

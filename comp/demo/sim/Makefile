@@ -2,7 +2,7 @@
 .PHONY: all build build-sim clean debug
 
 export BUILDDIR ?= $(CURDIR)/build
-export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.0
+export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.1
 export RUNTIME_NAME ?= shire-comp-demo-sim
 export SHIRE_DIR ?= $(CURDIR)/../../..
 

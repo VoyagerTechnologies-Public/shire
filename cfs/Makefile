@@ -1,7 +1,7 @@
 # Makefile for SHIRE Flight Software (FSW) development
 .PHONY: all build clean debug runtime start stop test
 
-export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.0
+export BUILD_IMAGE ?= ghcr.io/voyagertechnologies-public/shire-base:0.0.1
 export BUILDDIR ?= $(CURDIR)/build
 export COVBUILDDIR ?= $(BUILDDIR)-coverage-mission
 export BUILDTYPE ?= debug

@@ -5,7 +5,7 @@ The top level Makefile is the supported entry point for normal development.
 
 ## Build image
 
-The default build image is `ghcr.io/voyagertechnologies-public/shire-base:0.0.0`.
+The default build image is `ghcr.io/voyagertechnologies-public/shire-base:0.0.1`.
 It contains GCC 14 and LCOV with branch and MC/DC support.
 The build image recipe is `tools/Dockerfile.base`.
 When `.container.stamp` needs rebuilding, `make container` builds the SHIRE development image and four package-only dependency images from this checkout.

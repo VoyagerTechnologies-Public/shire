@@ -10,7 +10,7 @@ Version numbers follow MAJOR.MINOR.PATCH:
 - **PATCH** — bug fixes, documentation corrections, security patches, and dependency updates
 
 No release has been tagged yet, so everything below is listed under Unreleased and describes SHIRE as it stands today.
-The container images that the Makefile and CI use carry the placeholder tag `0.0.0`.
+The container images that the Makefile and CI use carry the tag `0.0.1`, which versions the images and is not a SHIRE release number.
 
 ## [Unreleased]
 

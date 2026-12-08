@@ -210,13 +210,13 @@ The Matplotlib 3.11.2 and NumPy 2.5.3 versions below are the tested versions and
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD:$PWD" -w "$PWD" \
-  ghcr.io/voyagertechnologies-public/shire-base:0.0.0 \
+  ghcr.io/voyagertechnologies-public/shire-base:0.0.1 \
   python3 -m pip install --target build/eps-validation/analysis-python \
   matplotlib==3.11.2 numpy==2.5.3
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   -e PYTHONPATH="$PWD/build/eps-validation/analysis-python" \
   -e MPLCONFIGDIR=/tmp/eps-matplotlib -v "$PWD:$PWD" -w "$PWD" \
-  ghcr.io/voyagertechnologies-public/shire-base:0.0.0 \
+  ghcr.io/voyagertechnologies-public/shire-base:0.0.1 \
   python3 tools/shire_eps_report.py --smoke build/eps-validation/smoke-final \
   --nominal build/eps-validation/nominal --faults build/eps-validation/faults \
   --nominal-replay build/eps-validation/replay-nominal \

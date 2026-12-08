@@ -16,11 +16,11 @@
 set -euo pipefail
 
 DEFAULT_IMAGES=(
-    ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-    ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.0
-    ghcr.io/voyagertechnologies-public/shire-viewer-base:0.0.0
-    ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.0
-    ghcr.io/voyagertechnologies-public/shire-yamcs-runtime:0.0.0
+    ghcr.io/voyagertechnologies-public/shire-base:0.0.1
+    ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.1
+    ghcr.io/voyagertechnologies-public/shire-viewer-base:0.0.1
+    ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.1
+    ghcr.io/voyagertechnologies-public/shire-yamcs-runtime:0.0.1
 )
 read -r -a PLATFORMS <<< "${CHECK_PLATFORMS:-linux/amd64 linux/arm64}"
 

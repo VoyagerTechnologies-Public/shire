@@ -144,8 +144,8 @@ the release process must lock, hash, and inventory the artifacts actually used.
 | `eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443` | Digest | `yamcs/Dockerfile.runtime-base` | Base is pinned; resolved image package inventory and licenses still required |
 | `ubuntu:noble-20250127` | Date tag, no digest | CryptoLib support image | Must be digest-pinned if distributed |
 | `node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143` | Digest | `yamcs/Dockerfile.viewer-base` | Base is pinned; resolved image package inventory and licenses still required |
-| `ghcr.io/voyagertechnologies-public/shire-base:0.0.0` | SHIRE tag | Build/runtime base | Generate SPDX and CycloneDX image SBOMs for final digest |
-| `ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.0` | SHIRE tag | YAMCS image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
+| `ghcr.io/voyagertechnologies-public/shire-base:0.0.1` | SHIRE tag | Build/runtime base | Generate SPDX and CycloneDX image SBOMs for final digest |
+| `ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.1` | SHIRE tag | YAMCS image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
 
 Packages installed by Dockerfiles without exact versions remain dependent on
 the repository state at build time. Image SBOM generation must enumerate every

@@ -69,7 +69,7 @@ Coverage reports show which code executed and do not establish that an acceptanc
 | Atlas validation | `make docs-check` | Markdown, asset, procedure, command reference, and strict site build checks |
 | Repository CI | `.github/workflows/ci.yml` and `.github/workflows/docs.yml` | Simulith, flight software, and CLI builds, flight software, component simulator, and Simulith core tests, complexity analysis, and Atlas validation |
 
-The CI workflow runs on pull requests and on pushes to `main` or `dev` inside the pinned `shire-base:0.0.0` image.
+The CI workflow runs on pull requests and on pushes to `main` or `dev` inside the pinned `shire-base:0.0.1` image.
 It builds the component simulators with Simulith, the flight software, and the component CLIs.
 The `test-fsw` job runs the cFS unit tests with coverage and the cyclomatic complexity analysis through `make build-complexity`.
 The `test-component-simulators` job runs `make -C simulith build-comp-test`, and the `test-simulith` job runs `make -C simulith build-test` for the Simulith core.
