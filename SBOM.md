@@ -144,8 +144,11 @@ the release process must lock, hash, and inventory the artifacts actually used.
 | `eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443` | Digest | `yamcs/Dockerfile.runtime-base` | Base is pinned; resolved image package inventory and licenses still required |
 | `ubuntu:noble-20250127` | Date tag, no digest | CryptoLib support image | Must be digest-pinned if distributed |
 | `node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143` | Digest | `yamcs/Dockerfile.viewer-base` | Base is pinned; resolved image package inventory and licenses still required |
-| `ghcr.io/voyagertechnologies-public/shire-base:0.0.1` | SHIRE tag | Build/runtime base | Generate SPDX and CycloneDX image SBOMs for final digest |
-| `ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.1` | SHIRE tag | YAMCS image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
+| `ghcr.io/voyagertechnologies-public/shire-base:0.0.1@sha256:c234222d11a8cf521583957b8aeb7710b81e3e0f4997339907160288e7bf137c` | Digest | Build/runtime base | Generate SPDX and CycloneDX image SBOMs for final digest |
+| `ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.1@sha256:eb9ea3165b3a5f7b9580d32fcd183743719275ed29fb9b7eb492a320d757dfd8` | Digest | Native runtime base for FSW, Simulith, and CLI images | Generate SPDX and CycloneDX image SBOMs |
+| `ghcr.io/voyagertechnologies-public/shire-viewer-base:0.0.1@sha256:843ea9114bf8dbe3c159f5543a861e5377cebbf7600a2e16ef4d8b13426083c4` | Digest | YAMCS web viewer build stage | Generate SPDX and CycloneDX image SBOMs |
+| `ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.1@sha256:7381898ba99c0716f68c9a1bde3de263993416b9ab2e0214affae2681133e085` | Digest | YAMCS image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
+| `ghcr.io/voyagertechnologies-public/shire-yamcs-runtime:0.0.1@sha256:162820a86f4ed3a0e240d1b135a269fc3684417c0108bd710f6b3b2594d1e40d` | Digest | YAMCS ground-station runtime image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
 
 Packages installed by Dockerfiles without exact versions remain dependent on
 the repository state at build time. Image SBOM generation must enumerate every
