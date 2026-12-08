@@ -188,7 +188,7 @@ Older reports retain their historical console metrics and simulator audit criter
 Run new campaigns before generating a report under the current FSW-only criteria.
 Plots do not report simulator energy residuals or confirmed internal backdoor applications.
 The report requires Matplotlib 3.9 or later and PyYAML in its Python environment, and Matplotlib installs NumPy as its own dependency.
-Only PyYAML is pinned in `tools/requirements.txt`, at 6.0.3, and Matplotlib and NumPy are not.
+Only PyYAML (6.0.4) and Jinja2 (3.1.6) are pinned in `tools/requirements.txt`, and Matplotlib and NumPy are not.
 Generate standalone PNG/PDF plots and the acceptance report with:
 
 ```sh

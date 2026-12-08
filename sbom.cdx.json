@@ -1055,7 +1055,7 @@
       "properties": [
         {
           "name": "shire:declared-requirements",
-          "value": "PyYAML==6.0.3; Jinja2==3.1.6; yamcs-client>=1.9.0; requests>=2.31.0; sphinx>=8.0; sphinx-rtd-theme; myst-parser"
+          "value": "PyYAML==6.0.4; Jinja2==3.1.6; yamcs-client>=1.9.0; requests>=2.31.0; sphinx>=8.0; sphinx-rtd-theme; myst-parser"
         },
         {
           "name": "shire:declared-project-licenses",
