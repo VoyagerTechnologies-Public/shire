@@ -59,7 +59,7 @@ services:
       - /dev/shm:noexec,nosuid,size=100m
 
   shire-comp-{{ cli_component }}-cli:
-    image: shire-comp-{{ cli_component }}-cli:0.0.0
+    image: shire-comp-{{ cli_component }}-cli:0.0.1
     container_name: shire-comp-{{ cli_component }}-cli
     networks:
       - shire-net-{{ spacecraft | default('default') }}

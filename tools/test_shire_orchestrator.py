@@ -55,7 +55,7 @@ class ConfigurationPathsTests(unittest.TestCase):
                 compose = yaml.safe_load((mission_output / 'cli-compose.yaml').read_text())
                 clients = {name: service for name, service in compose['services'].items() if name.endswith('-cli')}
                 self.assertEqual(set(clients), {f'shire-comp-{component}-cli'})
-                self.assertEqual(clients[f'shire-comp-{component}-cli']['image'], f'shire-comp-{component}-cli:0.0.0')
+                self.assertEqual(clients[f'shire-comp-{component}-cli']['image'], f'shire-comp-{component}-cli:0.0.1')
                 snapshot = yaml.safe_load((mission_output / f'scenario/{scenario}.snapshot.yaml').read_text())
                 resolved = snapshot['resolved_components']
                 for name in ('adcs', 'demo', 'eps', 'radio'):
