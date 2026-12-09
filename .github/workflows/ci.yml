@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 env:
   CTEST_OUTPUT_ON_FAILURE: "true"
@@ -19,10 +18,7 @@ jobs:
     name: Build Simulith
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -61,10 +57,7 @@ jobs:
     name: Build flight software
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -101,12 +94,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
     container:
-      image: ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
       options: --sysctl fs.mqueue.msg_max=10000
     steps:
       - name: Check out repository
@@ -145,6 +134,7 @@ jobs:
           if-no-files-found: error
 
       - name: Install Codecov prerequisites
+        if: github.repository == 'VoyagerTechnologies-Public/shire'
         run: |
           if ! command -v gpg >/dev/null 2>&1; then
             apt-get update
@@ -152,6 +142,7 @@ jobs:
           fi
 
       - name: Upload coverage to Codecov
+        if: github.repository == 'VoyagerTechnologies-Public/shire'
         uses: codecov/codecov-action@v7
         with:
           files: cfs/build/amd64-linux/default_cpu1/coverage_filtered.info
@@ -166,12 +157,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
     container:
-      image: ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -198,6 +185,7 @@ jobs:
           if-no-files-found: error
 
       - name: Install Codecov prerequisites
+        if: github.repository == 'VoyagerTechnologies-Public/shire'
         run: |
           if ! command -v gpg >/dev/null 2>&1; then
             apt-get update
@@ -205,6 +193,7 @@ jobs:
           fi
 
       - name: Upload coverage to Codecov
+        if: github.repository == 'VoyagerTechnologies-Public/shire'
         uses: codecov/codecov-action@v7
         with:
           files: build/sim-coverage/coverage_filtered.info
@@ -219,12 +208,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
     container:
-      image: ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -247,6 +232,7 @@ jobs:
           if-no-files-found: error
 
       - name: Install Codecov prerequisites
+        if: github.repository == 'VoyagerTechnologies-Public/shire'
         run: |
           if ! command -v gpg >/dev/null 2>&1; then
             apt-get update
@@ -254,6 +240,7 @@ jobs:
           fi
 
       - name: Upload coverage to Codecov
+        if: github.repository == 'VoyagerTechnologies-Public/shire'
         uses: codecov/codecov-action@v7
         with:
           files: simulith/build/coverage_filtered.info
@@ -299,10 +286,7 @@ jobs:
     name: Build command-line interfaces
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/voyagertechnologies-public/shire-base:0.0.0
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v6

@@ -5,7 +5,7 @@ The top level Makefile is the supported entry point for normal development.
 
 ## Build image
 
-The default build image is `ghcr.io/voyagertechnologies-public/shire-base:0.0.0`.
+The default build image is `ghcr.io/voyagertechnologies-public/shire-base:0.0.1`.
 It contains GCC 14 and LCOV with branch and MC/DC support.
 The build image recipe is `tools/Dockerfile.base`.
 When `.container.stamp` needs rebuilding, `make container` builds the SHIRE development image and four package-only dependency images from this checkout.
@@ -28,6 +28,34 @@ make debug
 
 The repository is mounted at the same absolute path and the container runs with the host UID/GID.
 The debug container also receives the message queue, real time priority, and `SYS_NICE` settings used by the FSW build.
+
+## Public images and registry access
+
+The five dependency images are public packages under `ghcr.io/voyagertechnologies-public/`: `shire-base`, `shire-native-runtime`, `shire-viewer-base`, `shire-yamcs`, and `shire-yamcs-runtime`.
+A public source repository does not make its GHCR packages public, so each package carries its own visibility setting.
+
+The standard workflows need no GHCR login, personal access token, or package access approval.
+This holds for local builds and for the CI workflow in a fork or mirror, including pull requests from forks.
+The CI job containers pull the build image anonymously and use no `container.credentials`.
+Do not add credentials to a job that uses a public image, because a downstream `GITHUB_TOKEN` has no rights on the upstream packages and the pull then fails with `403 Forbidden`.
+
+A fork that maintains its own public copy of the build image can set the `SHIRE_BUILD_IMAGE` repository variable under Settings, Secrets and variables, Actions, Variables.
+CI uses that image for its job containers and falls back to the upstream `shire-base` tag when the variable is unset or empty.
+For local builds, `BUILD_IMAGE` plays the same role.
+
+Fork and mirror runs skip the Codecov upload, which only the upstream repository performs.
+The builds, tests, and coverage artifacts still run.
+
+Anyone who publishes the images checks anonymous access as part of the release.
+The final steps in each image's Dockerfile header make the package public and then run this from the repository root:
+
+```bash
+tools/check-public-images.sh --pull
+```
+
+The script uses an empty Docker configuration, so stored credentials cannot hide a package that is still private.
+Without `--pull` it reads only the manifests and confirms the `linux/amd64` and `linux/arm64` platforms, which leaves locally built images untouched.
+With `--pull` it also pulls each image, which replaces a local build of the same name.
 
 ## Offline source builds
 
@@ -132,9 +160,9 @@ The build creates mission and spacecraft tagged runtime images for 42, Director,
 Component CLI images use the component name.
 The SHIRE development base compiles native programs but is not carried into those DRM runtime images.
 42, Director, Server, FSW, and CryptoLib share a Debian slim dependency base with ZeroMQ and libgcrypt, avoiding package installs during mission image builds.
-Yamcs uses a pinned Java 17 JRE dependency base with Python and curl for timeline setup and health checks.
+Yamcs uses a pinned Java 21 JRE dependency base with Python and curl for timeline setup and health checks.
 The viewer build uses Node 24 LTS.
-The Yamcs build uses Maven 3.9 and Java 17.
+The Yamcs build uses Maven 3.9 and Java 21.
 Both build tools stay out of the GSW runtime image.
 The runtime build uses the prepared local dependency images and the Dockerfiles in this checkout.
 

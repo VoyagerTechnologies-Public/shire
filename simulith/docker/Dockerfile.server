@@ -1,5 +1,5 @@
 # The shared native runtime supplies ZeroMQ without 42 models or build tools.
-FROM ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.0
+FROM ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.1
 COPY build/libsimulith.so /app/libsimulith.so
 COPY build/simulith_server_standalone /app/simulith_server_standalone
 WORKDIR /app

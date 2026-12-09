@@ -80,6 +80,29 @@ int __wrap_getaddrinfo(const char *host, const char *service,
     }
     return __real_getaddrinfo(host, service, hints, addresses);
 }
+struct hostent *__real_gethostbyname(const char *);
+static char resolved_host_name[64];
+struct hostent *__wrap_gethostbyname(const char *name)
+{
+    /* Answer the default ground-software name locally so the default-host
+     * tests never depend on DNS; every other name still reaches the resolver. */
+    snprintf(resolved_host_name, sizeof(resolved_host_name), "%s", name ? name : "");
+    if (name != NULL && strcmp(name, "256.256.256.256") == 0)
+        return NULL; /* the tests' deliberately invalid address: fail without asking DNS */
+    if (name != NULL && strcmp(name, "shire-gsw") == 0)
+    {
+        static struct in_addr loopback;
+        static char *addresses[2];
+        static struct hostent canned;
+        loopback.s_addr = htonl(INADDR_LOOPBACK);
+        addresses[0] = (char *)&loopback;
+        addresses[1] = NULL;
+        canned = (struct hostent){.h_name = (char *)"shire-gsw", .h_addrtype = AF_INET,
+                                  .h_length = (int)sizeof(loopback), .h_addr_list = addresses};
+        return &canned;
+    }
+    return __real_gethostbyname(name);
+}
 int __real_nanosleep(const struct timespec *, struct timespec *);
 int __wrap_nanosleep(const struct timespec *delay, struct timespec *remaining)
 {
@@ -1493,6 +1516,24 @@ static void test_telemetry_initialization(void)
     setenv("SIMULITH_GSW_HOST", "127.0.0.1", 1);
 }
 
+static void test_telemetry_defaults_to_the_shire_gsw_host(void)
+{
+    /* Neither an unset nor an empty SIMULITH_GSW_HOST may leave the telemetry
+     * destination blank: both fall back to the "shire-gsw" service name. */
+    unsetenv("SIMULITH_GSW_HOST");
+    resolved_host_name[0] = '\0';
+    TEST_ASSERT_EQUAL_INT(0, initialize_telemetry());
+    TEST_ASSERT_EQUAL_STRING("shire-gsw", resolved_host_name);
+    cleanup_components(&g_director_config);
+
+    setenv("SIMULITH_GSW_HOST", "", 1);
+    resolved_host_name[0] = '\0';
+    TEST_ASSERT_EQUAL_INT(0, initialize_telemetry());
+    TEST_ASSERT_EQUAL_STRING("shire-gsw", resolved_host_name);
+    cleanup_components(&g_director_config);
+    setenv("SIMULITH_GSW_HOST", "127.0.0.1", 1);
+}
+
 static void test_tick_command_failure_and_boundary_paths(void)
 {
     simulith_42_command_t command = {
@@ -2006,6 +2047,7 @@ int main(void)
     RUN_TEST(test_initialization_failures_and_disabled_42);
     RUN_TEST(test_backdoor_rejects_malformed_and_dispatches_valid_packet);
     RUN_TEST(test_telemetry_initialization);
+    RUN_TEST(test_telemetry_defaults_to_the_shire_gsw_host);
     RUN_TEST(test_telemetry_serialization);
     RUN_TEST(test_visual_configuration_validation);
     RUN_TEST(test_visual_packet_and_publication_guards);

@@ -89,15 +89,16 @@ graph. A final SBOM must record the actual resolved versions and hashes.
 
 | Artifact | Declared version | Scope | Verified project license | Evidence/status |
 |---|---|---|---|---|
-| `org.yamcs:yamcs-core` | 5.13.0 | Runtime | AGPL-3.0 | Yamcs upstream license and POM |
-| `org.yamcs:yamcs-web` | 5.13.0 | Runtime | AGPL-3.0 | Yamcs upstream license and POM |
-| `org.yamcs:yamcs-maven-plugin` | 1.3.7 | Build | LGPL-3.0 | Official Yamcs plugin repository; retain the resolved artifact's license |
+| `org.yamcs:yamcs-core` | 5.13.7 | Runtime | AGPL-3.0 | Yamcs upstream license and POM |
+| `org.yamcs:yamcs-web` | 5.13.7 | Runtime | AGPL-3.0 | Yamcs upstream license and POM |
+| `org.yamcs:yamcs-maven-plugin` | 1.3.11 | Build | LGPL-3.0 | Official Yamcs plugin repository; retain the resolved artifact's license |
 | `maven-compiler-plugin` | 3.15.0 | Build | Apache-2.0 | Apache Maven project license; retain the resolved artifact's license/notice |
-| `maven-site-plugin` | 3.21.0 | Build | Apache-2.0 | Apache Maven project license; retain the resolved artifact's license/notice |
-| `maven-project-info-reports-plugin` | 3.4.3 | Build/reporting | Apache-2.0 | Apache Maven project license; retain the resolved artifact's license/notice |
+| `maven-project-info-reports-plugin` | 3.6.0 | Build/reporting | Apache-2.0 | Apache Maven project license; retain the resolved artifact's license/notice |
+| `io.netty:netty-bom` | 4.1.141.Final | Runtime (override) | Apache-2.0 | Pinned in `yamcs/pom.xml` over the Netty 4.1.130 that Yamcs pulls in, for published advisories; remove once Yamcs ships a fixed Netty |
+| `com.google.guava:guava` | 33.8.0-jre | Runtime (override) | Apache-2.0 | Pinned in `yamcs/pom.xml` over the 33.3.1 that Yamcs pulls in, for published advisories; remove once Yamcs ships a fixed Guava |
 
-The project targets Java 17.
-The Maven wrapper selects Maven 3.9.9 and the build image selects Maven 3.9.16.
+The project targets Java 21.
+The Maven wrapper and the build image both select Maven 3.9.16.
 Maven transitive dependencies are not enumerated in this curated SBOM.
 
 ### Visualization JavaScript
@@ -111,7 +112,7 @@ Maven transitive dependencies are not enumerated in this curated SBOM.
 
 | Manifest | Requirement | Constraint | License status |
 |---|---|---|---|
-| `tools/requirements.txt` | `PyYAML` | `==6.0.3` | MIT; artifact hashes and resolved inventory outstanding for release |
+| `tools/requirements.txt` | `PyYAML` | `==6.0.4` | MIT; artifact hashes and resolved inventory outstanding for release |
 | `tools/requirements.txt` | `Jinja2` | `==3.1.6` | BSD-3-Clause; artifact hashes and resolved inventory outstanding for release |
 | `yamcs/requirements-commander.txt` | `yamcs-client` | `>=1.9.0` | LGPL-3.0; resolved version/hash unresolved for release |
 | `yamcs/requirements-commander.txt` | `requests` | `>=2.31.0` | Apache-2.0; resolved version/hash unresolved for release |
@@ -138,12 +139,16 @@ the release process must lock, hash, and inventory the artifacts actually used.
 
 | Image | Pinning | Used by | Release status |
 |---|---|---|---|
-| `debian:trixie-slim@sha256:d7e12182ce18b85b93007c1dedf31f2d29e01ccf3182cc4017c709b6259bc132` | Digest | `tools/Dockerfile.base` | Base is pinned; resolved OS-package SBOM and licenses still required |
-| `maven:3.9.16-eclipse-temurin-17-noble@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584` | Digest | `yamcs/Dockerfile.yamcs` | Base is pinned; resolved image package inventory and licenses still required |
+| `debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0` | Digest | `tools/Dockerfile.base`, `tools/Dockerfile.native-runtime` | Base is pinned; resolved OS-package SBOM and licenses still required |
+| `maven:3.9.16-eclipse-temurin-21-noble@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320` | Digest | `yamcs/Dockerfile.yamcs` | Base is pinned; resolved image package inventory and licenses still required |
+| `eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443` | Digest | `yamcs/Dockerfile.runtime-base` | Base is pinned; resolved image package inventory and licenses still required |
 | `ubuntu:noble-20250127` | Date tag, no digest | CryptoLib support image | Must be digest-pinned if distributed |
-| `node:24-bookworm-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6` | Digest | `yamcs/Dockerfile.viewer-base` | Base is pinned; resolved image package inventory and licenses still required |
-| `ghcr.io/voyagertechnologies-public/shire-base:0.0.0` | SHIRE tag | Build/runtime base | Generate SPDX and CycloneDX image SBOMs for final digest |
-| `ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.0` | SHIRE tag | YAMCS image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
+| `node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143` | Digest | `yamcs/Dockerfile.viewer-base` | Base is pinned; resolved image package inventory and licenses still required |
+| `ghcr.io/voyagertechnologies-public/shire-base:0.0.1@sha256:c234222d11a8cf521583957b8aeb7710b81e3e0f4997339907160288e7bf137c` | Digest | Build/runtime base | Generate SPDX and CycloneDX image SBOMs for final digest |
+| `ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.1@sha256:eb9ea3165b3a5f7b9580d32fcd183743719275ed29fb9b7eb492a320d757dfd8` | Digest | Native runtime base for FSW, Simulith, and CLI images | Generate SPDX and CycloneDX image SBOMs |
+| `ghcr.io/voyagertechnologies-public/shire-viewer-base:0.0.1@sha256:843ea9114bf8dbe3c159f5543a861e5377cebbf7600a2e16ef4d8b13426083c4` | Digest | YAMCS web viewer build stage | Generate SPDX and CycloneDX image SBOMs |
+| `ghcr.io/voyagertechnologies-public/shire-yamcs:0.0.1@sha256:7381898ba99c0716f68c9a1bde3de263993416b9ab2e0214affae2681133e085` | Digest | YAMCS image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
+| `ghcr.io/voyagertechnologies-public/shire-yamcs-runtime:0.0.1@sha256:162820a86f4ed3a0e240d1b135a269fc3684417c0108bd710f6b3b2594d1e40d` | Digest | YAMCS ground-station runtime image | Generate SPDX and CycloneDX image SBOMs and include AGPL/source compliance material |
 
 Packages installed by Dockerfiles without exact versions remain dependent on
 the repository state at build time. Image SBOM generation must enumerate every
@@ -154,8 +159,8 @@ inherited and installed package and its license evidence.
 | Tool | Declared version or source |
 |---|---|
 | GNU Make, CMake, GCC/G++ | Host or container distribution packages |
-| Apache Maven | 3.9.9 selected by wrapper; 3.9.16 selected by build image |
-| Eclipse Temurin JDK | 17 selected by image |
+| Apache Maven | 3.9.16 selected by wrapper and by build image |
+| Eclipse Temurin JDK | 21 selected by image |
 | Docker Engine and Compose | User prerequisite; version not pinned |
 | SBOM and vulnerability scanners | **UNRESOLVED — select and record organization-approved tools and versions at release** |
 

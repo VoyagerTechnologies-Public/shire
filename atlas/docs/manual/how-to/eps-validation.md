@@ -188,7 +188,7 @@ Older reports retain their historical console metrics and simulator audit criter
 Run new campaigns before generating a report under the current FSW-only criteria.
 Plots do not report simulator energy residuals or confirmed internal backdoor applications.
 The report requires Matplotlib 3.9 or later and PyYAML in its Python environment, and Matplotlib installs NumPy as its own dependency.
-Only PyYAML is pinned in `tools/requirements.txt`, at 6.0.3, and Matplotlib and NumPy are not.
+Only PyYAML (6.0.4) and Jinja2 (3.1.6) are pinned in `tools/requirements.txt`, and Matplotlib and NumPy are not.
 Generate standalone PNG/PDF plots and the acceptance report with:
 
 ```sh
@@ -210,13 +210,13 @@ The Matplotlib 3.11.2 and NumPy 2.5.3 versions below are the tested versions and
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD:$PWD" -w "$PWD" \
-  ghcr.io/voyagertechnologies-public/shire-base:0.0.0 \
+  ghcr.io/voyagertechnologies-public/shire-base:0.0.1 \
   python3 -m pip install --target build/eps-validation/analysis-python \
   matplotlib==3.11.2 numpy==2.5.3
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   -e PYTHONPATH="$PWD/build/eps-validation/analysis-python" \
   -e MPLCONFIGDIR=/tmp/eps-matplotlib -v "$PWD:$PWD" -w "$PWD" \
-  ghcr.io/voyagertechnologies-public/shire-base:0.0.0 \
+  ghcr.io/voyagertechnologies-public/shire-base:0.0.1 \
   python3 tools/shire_eps_report.py --smoke build/eps-validation/smoke-final \
   --nominal build/eps-validation/nominal --faults build/eps-validation/faults \
   --nominal-replay build/eps-validation/replay-nominal \

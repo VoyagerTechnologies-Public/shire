@@ -1,7 +1,7 @@
 # SHIRE Flight Software (FSW) Dockerfile w/ Pre-built Files
 
 # Build artifacts are produced in shire-base; the shared runtime supplies native libraries.
-FROM ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.0
+FROM ghcr.io/voyagertechnologies-public/shire-native-runtime:0.0.1
 
 # Build argument for spacecraft configuration
 ARG SPACECRAFT=sat-1

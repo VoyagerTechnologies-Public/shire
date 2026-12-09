@@ -1,7 +1,10 @@
+#define _GNU_SOURCE /* RTLD_NEXT, for the resolver override below */
 #include "simulith_42_socket_client.h"
 #include "shire_ipc_protocol.h"
 #include "unity.h"
 
+#include <dlfcn.h>
+#include <netdb.h>
 #include <pthread.h>
 #include <math.h>
 #include <stdio.h>
@@ -11,6 +14,20 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+
+/* The tests pass 256.256.256.256 to prove an invalid host is rejected. Answer
+ * that name here, as unresolvable, so the rejection never waits on a real
+ * resolver. This executable's definition takes precedence over libc's for the
+ * call made from libsimulith.so; every other name still reaches libc. */
+struct hostent *gethostbyname(const char *name)
+{
+    static struct hostent *(*real_gethostbyname)(const char *);
+    if (name != NULL && strcmp(name, "256.256.256.256") == 0)
+        return NULL;
+    if (real_gethostbyname == NULL)
+        real_gethostbyname = (struct hostent *(*)(const char *))dlsym(RTLD_NEXT, "gethostbyname");
+    return real_gethostbyname(name);
+}
 
 typedef struct
 {

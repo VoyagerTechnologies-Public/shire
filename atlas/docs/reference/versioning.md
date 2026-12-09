@@ -10,7 +10,7 @@ Only a successful push to `main` publishes the public GitHub Pages site.
 
 The site represents the most recent successful push to `main`.
 The repository has no release tags yet, and the `CHANGELOG.md` file records everything under an `Unreleased` heading.
-The dependency images that the Makefile and CI use carry the placeholder tag `0.0.0`, which is not a release number.
+The dependency images that the Makefile and CI use carry the tag `0.0.1`, which versions the images and is not a SHIRE release number.
 The Atlas does not provide a separate hosted snapshot for any revision other than the latest `main` push.
 
 ## Local revision

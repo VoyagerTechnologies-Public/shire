@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "build/qemu"
 VERSION = "2025.02.6"
 SOURCE_SHA256 = "a49881ff3042f458e8dbff8173bf0e5c53a84e426ec58f7343eda5e6fec76d89"
-TOOLS_IMAGE = "shire-qemu-tools:0.0.0"
+TOOLS_IMAGE = "shire-qemu-tools:0.0.1"
 SOURCE = WORK / f"buildroot-{VERSION}"
 OUTPUT = WORK / "output"
 

@@ -24,7 +24,7 @@ artifacts:
   sdk: build/qemu/output/host
   compiler: build/qemu/output/host/bin/arm-linux-gcc
   compiler_flags: [-O2]
-  tools_image: shire-qemu-tools:0.0.0
+  tools_image: shire-qemu-tools:0.0.1
 network:
   sync_pub: 50000
   sync_rep: 50001

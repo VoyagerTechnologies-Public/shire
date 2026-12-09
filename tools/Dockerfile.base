@@ -4,7 +4,7 @@
 #
 # Local, native-platform build: make container (from repo root)
 #
-# Publish a multi-platform image to your own GHCR namespace (from repo root):
+# Manual multi-platform GHCR publish (from repo root):
 #   1. Create a GitHub token with write:packages, then use it as the password for:
 #        docker login ghcr.io -u YOUR_GITHUB_USER
 #   2. Create and bootstrap a multi-platform builder (one time):
@@ -13,12 +13,21 @@
 #   3. Build and push the image plus its multi-platform manifest:
 #        export IMAGE=ghcr.io/voyagertechnologies-public/shire-base
 #        docker buildx build --platform linux/amd64,linux/arm64 \
-#          --tag "${IMAGE}:0.0.0" --push -f tools/Dockerfile.base tools
+#          --tag "${IMAGE}:0.0.1" --push -f tools/Dockerfile.base tools
 #   4. Verify the published platforms:
-#        docker buildx imagetools inspect "${IMAGE}:0.0.0"
+#        docker buildx imagetools inspect "${IMAGE}:0.0.1"
+#   5. Make the package public (new packages start private): organization
+#      Packages > the package > Package settings > Change visibility >
+#      Public, then link it to the shire repository.
+#   6. Verify anonymous access with an empty Docker config, no login. --pull
+#      replaces a local build of the same tag, so run it where that is fine:
+#        tools/check-public-images.sh --pull "${IMAGE}:0.0.1"
+#
+# Forks that keep their own public copy set the SHIRE_BUILD_IMAGE repository
+# variable to it; CI uses the upstream image above when it is unset.
 #
 
-FROM debian:trixie-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -29,6 +38,7 @@ LABEL org.opencontainers.image.title="shire-base" \
 
 # Install all build and dev tools in a single layer:
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends \
     build-essential \
     cmake \
@@ -72,4 +82,4 @@ ARG GROUP_ID=1000
 RUN if ! getent group ${GROUP_ID} > /dev/null 2>&1; then \
         groupadd -g ${GROUP_ID} developer; \
     fi && \
-    useradd -u ${USER_ID} -g ${GROUP_ID} -m -s /bin/bash shire
+    useradd -l -u ${USER_ID} -g ${GROUP_ID} -m -s /bin/bash shire

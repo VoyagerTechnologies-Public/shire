@@ -771,6 +771,17 @@ void simulith_server_send_status_update_for_test(int paused, double speed)
  * (interactive 'quit'), 0 otherwise. */
 static int poll_and_dispatch_commands(int *paused, double *speed)
 {
+    /* select() only sees the kernel pipe, not stdio's private buffer. With a
+     * buffered stdin, one fgets() can pull several queued lines out of the
+     * pipe, return the first, and leave the rest invisible to select() until
+     * more input arrives, so a queued "pause\nstep\n" loses its "step". */
+    static int stdin_unbuffered;
+    if (!stdin_unbuffered)
+    {
+        setvbuf(stdin, NULL, _IONBF, 0);
+        stdin_unbuffered = 1;
+    }
+
     fd_set readfds;
     struct timeval tv = { 0, 0 };
     FD_ZERO(&readfds);

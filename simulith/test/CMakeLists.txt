@@ -170,7 +170,7 @@ add_dependencies(test_director
     director_fixture_valid director_fixture_duplicate director_fixture_null director_fixture_no_interface
     director_fixture_bad_version director_fixture_bad_size)
 target_link_options(test_director PRIVATE
-    -Wl,--wrap=sendto
+    -Wl,--wrap=sendto -Wl,--wrap=gethostbyname
     -Wl,--wrap=getaddrinfo -Wl,--wrap=nanosleep -Wl,--wrap=socket
     -Wl,--wrap=malloc -Wl,--wrap=fread -Wl,--wrap=fseek
     -Wl,--wrap=eventfd
@@ -237,3 +237,12 @@ set_tests_properties(
     42SocketClientTests 42SocketClientFailureTests ControlTraceTests
     SharedBarrierTests SharedBarrierFailureTests
     PROPERTIES TIMEOUT 60)
+
+# The server and director resolve the ground-software host (default "shire-gsw")
+# while starting, and that lookup blocks. On a host with a slow or unreachable
+# resolver it can outlast a test's own wait and fail it, so every test gets a
+# numeric address, which never touches the resolver. ENVIRONMENT_MODIFICATION
+# merges with the per-test ENVIRONMENT values above instead of replacing them.
+get_directory_property(SIMULITH_ALL_TESTS TESTS)
+set_tests_properties(${SIMULITH_ALL_TESTS} PROPERTIES
+    ENVIRONMENT_MODIFICATION "SIMULITH_GSW_HOST=set:127.0.0.1")

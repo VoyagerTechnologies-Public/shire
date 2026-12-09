@@ -14,7 +14,7 @@ ROOT_DIR = os.path.dirname(TOOLS_DIR)
 BUILD_DIR = os.path.join(ROOT_DIR, "build")
 BUILD_YAML = os.path.join(BUILD_DIR, "build.yaml")
 BUILD_IMAGE = os.environ.get(
-    "BUILD_IMAGE", "ghcr.io/voyagertechnologies-public/shire-base:0.0.0"
+    "BUILD_IMAGE", "ghcr.io/voyagertechnologies-public/shire-base:0.0.1"
 )
 FSW_DIR = os.environ.get("FSW_DIR", "cfs")
 GSW_DIR = os.environ.get("GSW_DIR", "yamcs")

@@ -25,7 +25,7 @@ artifacts:
   sdk: build/board-targets/rpi5/sdk-16k
   compiler: build/board-targets/rpi5/sdk-16k/bin/aarch64-none-linux-gnu-gcc
   compiler_flags: [-O2]
-  tools_image: shire-qemu-tools:0.0.0
+  tools_image: shire-qemu-tools:0.0.1
 network:
   sync_pub: 50000
   sync_rep: 50001
