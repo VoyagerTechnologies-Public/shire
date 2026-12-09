@@ -27,6 +27,8 @@ services:
       - SIMULITH_SPEED=${SIMULITH_SPEED:-1}
       - SIMULITH_DURATION=${SIMULITH_DURATION:-}
       - SIMULITH_WARMUP=${SIMULITH_WARMUP:-0}
+      # The CLI stack has no ground station; skip the blocking DNS lookup of shire-gsw.
+      - SIMULITH_GSW_HOST=127.0.0.1
     command: ["/bin/sh", "-c", "/app/simulith_server_standalone $${NUM_CLIENTS}"]
     cpus: "4.0"
     mem_limit: 2g
@@ -50,6 +52,8 @@ services:
       - SIMULITH_COMPONENT_EXECUTION=sequential
       - SIMULITH_LOG_MODE={{ log_mode | default('stdout') }}
       - SIMULITH_GSW_HOST=127.0.0.1
+      # The CLI stack has no shire-cryptolib; skip the blocking DNS lookup in the radio simulator.
+      - RADIO_GROUND_HOST=127.0.0.1
       - FORTYTWO_SOCKET_PATH=/tmp/42_ipc.sock
     cpus: "1.0"
     mem_limit: 512m

@@ -56,6 +56,11 @@ class ConfigurationPathsTests(unittest.TestCase):
                 clients = {name: service for name, service in compose['services'].items() if name.endswith('-cli')}
                 self.assertEqual(set(clients), {f'shire-comp-{component}-cli'})
                 self.assertEqual(clients[f'shire-comp-{component}-cli']['image'], f'shire-comp-{component}-cli:0.0.1')
+                # Nothing in the CLI stack answers shire-gsw or shire-cryptolib, so the server and
+                # director must be told where to send instead of blocking on a DNS lookup at start-up.
+                self.assertIn('SIMULITH_GSW_HOST=127.0.0.1', compose['services']['shire-server']['environment'])
+                self.assertIn('SIMULITH_GSW_HOST=127.0.0.1', compose['services']['shire-director']['environment'])
+                self.assertIn('RADIO_GROUND_HOST=127.0.0.1', compose['services']['shire-director']['environment'])
                 snapshot = yaml.safe_load((mission_output / f'scenario/{scenario}.snapshot.yaml').read_text())
                 resolved = snapshot['resolved_components']
                 for name in ('adcs', 'demo', 'eps', 'radio'):
