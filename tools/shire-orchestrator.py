@@ -92,6 +92,10 @@ def retain_runtime_events(platform_config):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--scenario",
+                        help="Configure this scenario for this run instead of build/active.yaml's. The selection in "
+                             "active.yaml is not changed, so the next plain run configures it again. `make test-fsw` "
+                             "uses it to test the nominal configuration whatever scenario was last run.")
     parser.add_argument("--cli-debug", action="store_true", help="Force debug=True for the active CLI component")
     parser.add_argument("--compose-only", action="store_true",
                         help="Only (re-)render cli-compose.yaml/shire-compose.yaml; skip device_cfg.h, "
@@ -147,7 +151,7 @@ def main():
 
     mission = active.get("mission", "drm")
     spacecraft = active.get("spacecraft", "sat-1")
-    scenario = active.get("scenario", "nominal")
+    scenario = args.scenario or active.get("scenario", "nominal")
     cli_component = active.get("cli", "demo")
     log_mode = active.get("log_mode", active.get("log", "none"))
     fsw_dir = active.get("fsw_dir", DEFAULT_FSW_DIR)

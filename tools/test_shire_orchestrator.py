@@ -340,6 +340,27 @@ class EventLimitTests(unittest.TestCase):
             configure("nominal")
             self.assertEqual(rewritten(), set())
 
+    def test_scenario_option_configures_it_for_one_run_without_changing_the_active_selection(self):
+        # make test-fsw supports only the nominal configuration, so it renders that whatever was run last.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = prepare_repository(temporary, "debug")
+            header = root / "comp/eps/shared/device_cfg.h"
+
+            def configure(*options):
+                result = subprocess.run([sys.executable, str(root / "tools/shire-orchestrator.py"), *options],
+                                        cwd=root, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            configure()
+            self.assertRegex(header.read_text(), r"(?m)^#define EPS_CFG_DEBUG\b")
+            configure("--scenario", "nominal")
+            self.assertNotIn("EPS_CFG_DEBUG", header.read_text())
+            self.assertEqual(yaml.safe_load((root / "build/active.yaml").read_text())["scenario"], "debug")
+            self.assertEqual(yaml.safe_load((root / "build/build.yaml").read_text())["scenario"], "nominal")
+            # The next plain run configures the active scenario again.
+            configure()
+            self.assertRegex(header.read_text(), r"(?m)^#define EPS_CFG_DEBUG\b")
+
 
 if __name__ == "__main__":
     unittest.main()

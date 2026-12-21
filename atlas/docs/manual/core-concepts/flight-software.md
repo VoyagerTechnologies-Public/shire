@@ -154,6 +154,9 @@ make test-fsw
 
 `make fsw` builds the configured cFS target and its runtime image.
 `make test-fsw` performs a clean test build, runs CTest, collects LCOV data, and generates an HTML coverage report under the configured FSW build tree.
+The tests support the nominal configuration only, so the target configures the `nominal` scenario for its own run, whatever scenario was run last, and leaves the selection in `build/active.yaml` unchanged.
+It compiles and processes coverage with every CPU but one.
+Set `CTEST_JOBS=<n>` to also run the tests in parallel, so the two long OSAL timer and network tests no longer queue behind the others.
 
 The `board-prepare`, `board-build`, and `board-deploy` targets build and package the ARM32 and AArch64 cFS bundles for the PIL profiles.
 Only the CPU2 target and physical component buses remain disabled or unsupported, and moving to a different board still depends on its BSP, drivers, and validation.

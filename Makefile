@@ -240,7 +240,7 @@ help:
 	@echo "  sim            - Build Simulith and component simulators (includes Docker images)"
 	@echo "  start          - Start lab compose"
 	@echo "  stop           - Stop lab and CLI compose, clean up Docker images"
-	@echo "  test-fsw       - Build and run cFS FSW unit/coverage tests"
+	@echo "  test-fsw       - Build and run cFS FSW unit/coverage tests (CTEST_JOBS=N runs the tests in parallel)"
 	@echo "  test-sim       - Build and run component-simulator tests"
 	@echo "  test-simulith  - Build and run Simulith core tests"
 	@echo "  uninstall      - Remove containers, images, volumes, and networks"
@@ -326,8 +326,18 @@ stop:
 	@echo ""
 	@echo "To cleanup Docker build cache, run: make clean-cache"
 
-test-fsw: clean-fsw cfg
-	docker run --rm -v $(CURDIR):$(CURDIR) --user $(shell id -u):$(shell id -g) --sysctl fs.mqueue.msg_max=10000 --ulimit rtprio=99 --cap-add=sys_nice -w $(CURDIR)/$(FSW_DIR) $(BUILD_IMAGE) make build-test
+# Compile and process coverage with every CPU but one, as CI and the component Makefiles do. The tests themselves
+# stay sequential unless CTEST_JOBS=<n> is given: two OSAL tests wait on real time for 30 s each, so a parallel run
+# is about 40 s shorter, but the sequential order is the one the suite has always been validated in.
+TEST_FSW_JOBS := $(shell n=$$(nproc 2>/dev/null || echo 1); if [ $$n -le 1 ]; then echo 1; else expr $$n - 1; fi)
+
+# The tests support the nominal configuration only: with debug on, the application unit tests reach debug code that
+# their stubs do not model. So this renders the nominal scenario for its own run, whatever scenario was run last, and
+# leaves build/active.yaml alone. Every target that uses the generated files runs cfg first, which configures the
+# active scenario again.
+test-fsw: clean-fsw container
+	docker run --rm --network none -v $(CURDIR):$(CURDIR) -w $(CURDIR)/tools --user $(shell id -u):$(shell id -g) $(BUILD_IMAGE) python3 shire-orchestrator.py --scenario nominal
+	docker run --rm -v $(CURDIR):$(CURDIR) --user $(shell id -u):$(shell id -g) --sysctl fs.mqueue.msg_max=10000 --ulimit rtprio=99 --cap-add=sys_nice -e SHIRE_COVERAGE_JOBS=$(TEST_FSW_JOBS) $(if $(CTEST_JOBS),-e CTEST_PARALLEL_LEVEL=$(CTEST_JOBS)) -w $(CURDIR)/$(FSW_DIR) $(BUILD_IMAGE) make -j$(TEST_FSW_JOBS) build-test
 
 test-sim: clean-sim container
 	docker run --rm -v $(CURDIR):$(CURDIR) --user $(shell id -u):$(shell id -g) -w $(CURDIR)/simulith $(BUILD_IMAGE) make build-comp-test
