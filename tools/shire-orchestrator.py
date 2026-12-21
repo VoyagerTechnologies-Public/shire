@@ -14,8 +14,9 @@ import yaml
 
 from shire_provenance import ROOT, git_head_sha
 from shire_config import (ConfigError, apply_vehicle, cascade_component, load_component_fallback, load_mission,
-                          resolve_component_configs, select_components, select_vehicle)
+                          installed_components, resolve_component_configs, select_components, select_vehicle)
 from shire_dtn_config import normalize_dtn, prune_startup_script, render_dtn_cmake
+from shire_dtn_tables import plan_vehicle_tables, render_tables
 from shire_eps_stacks import write_stacks, write_xtce
 from shire_limits_config import LimitError, mdb_sources, resolve_limits, write_limited_mdb
 from shire_board_config import DEFAULT_PROFILE
@@ -134,6 +135,7 @@ def main():
     constellation_name = active.get("constellation")
     vehicle_id = active.get("vehicle")
     vehicle = None
+    constellation = None
 
     try:
         mission_config = load_mission(mission, global_cfg=global_cfg, cfg_dir=Path(CFG_DIR))
@@ -157,7 +159,7 @@ def main():
         ground_stations = mission_config.ground_stations()
         spacecraft_cfg = mission_config.load_spacecraft(spacecraft)
         if vehicle:
-            spacecraft_cfg, ic_cfg = apply_vehicle(spacecraft_cfg, ic_cfg, vehicle)
+            spacecraft_cfg, ic_cfg = apply_vehicle(spacecraft_cfg, ic_cfg, vehicle, constellation)
     except ConfigError as exc:
         fail(str(exc))
 
@@ -238,6 +240,22 @@ def main():
                 print(f"[orchestrator] device_cfg.h written to {output_path}")
             else:
                 print(f"[orchestrator] No config or template found for component '{comp_name}', skipping.")
+
+        # The flight software build compiles every component in the mission's application list, whether or not the
+        # spacecraft flies it (its startup entry is what leaves it out), and each needs its generated header. Render
+        # the components this spacecraft does not list from their own defaults, so the build never meets a missing
+        # header or the leftovers of whichever spacecraft was built last.
+        for comp_name in sorted(installed_components(ROOT) - set(resolved_components)):
+            template_dir = os.path.join(ROOT, "comp", comp_name, "support")
+            fallback = load_component_fallback(comp_name, ROOT)
+            if not os.path.exists(os.path.join(template_dir, "device_config.j2")) or not fallback:
+                continue
+            output = Environment(loader=FileSystemLoader(template_dir)).get_template("device_config.j2").render(config=fallback)
+            output_path = os.path.join(ROOT, "comp", comp_name, "shared", "device_cfg.h")
+            os.makedirs(os.path.dirname(output_path), exist_ok=True)
+            with open(output_path, "w") as f:
+                f.write(output)
+            print(f"[orchestrator] device_cfg.h written to {output_path} from defaults ({spacecraft} does not list {comp_name})")
 
     # Render cli-compose.yaml from Jinja2 template using cli_component
     cli_template_path = os.path.abspath(os.path.join(CFG_DIR))
@@ -386,10 +404,25 @@ def main():
             dtn = normalize_dtn((merged["spacecraft_cfg"] or {}).get("dtn"))
         except ValueError as exc:
             fail(str(exc))
+        # A vehicle of a constellation with crosslinks gets BPNode tables generated from the links, and its contacts
+        # start at boot. Without links BPNode keeps the application's default tables and no contact starts.
+        dtn_plan = None
+        if dtn is not None and constellation is not None:
+            try:
+                dtn_plan = plan_vehicle_tables(constellation, vehicle["id"])
+            except ValueError as exc:
+                fail(str(exc))
+        tables_dir = os.path.join(build_cfg_dir, "tables")
+        if dtn_plan is not None:
+            for name, text in render_tables(dtn_plan).items():
+                with open(os.path.join(tables_dir, name), "w") as f:
+                    f.write(text)
+            print(f"[orchestrator] BPNode tables for {vehicle['id']} written to {tables_dir}: "
+                  f"{len(dtn_plan['contacts'])} contact(s)" + (f", bundles to node {dtn_plan['source']['destination_node']}" if dtn_plan["source"] else ""))
         dtn_cmake_path = os.path.join(build_cfg_dir, "dtn.cmake")
         if dtn is not None:
             with open(dtn_cmake_path, "w") as f:
-                f.write(render_dtn_cmake(dtn))
+                f.write(render_dtn_cmake(dtn, autostart_contacts=dtn_plan is not None))
             print(f"[orchestrator] dtn.cmake written to {dtn_cmake_path} (node_id={dtn['node_id']})")
         elif os.path.exists(dtn_cmake_path):
             os.remove(dtn_cmake_path)

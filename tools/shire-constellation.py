@@ -22,7 +22,7 @@ import sys
 import yaml
 
 from shire_config import ConfigError, load_mission
-from shire_constellation_run import render_compose, vehicle_plan
+from shire_constellation_run import bundle_problems, link_problems, render_compose, vehicle_plan
 from shire_provenance import ROOT, run
 from shire_runner_lib import run_streaming, try_parse_marker
 
@@ -101,7 +101,7 @@ def collect(report_dir: pathlib.Path, vehicles: list[dict], constellation: str) 
 
 
 def evaluate(vehicles: list[dict], constellation: str, logs: dict[str, str], finished: bool, exit_code: int | None,
-             trace_root: pathlib.Path) -> dict:
+             trace_root: pathlib.Path, definition: dict | None = None) -> dict:
     """Checks the evidence that every vehicle ran, and that they ran on one clock."""
     server_log = logs[f"shire-server-{constellation}"]
     report = {"vehicles": {}, "problems": []}
@@ -135,6 +135,12 @@ def evaluate(vehicles: list[dict], constellation: str, logs: dict[str, str], fin
     if len(ticks) > 1:
         report["problems"].append(f"vehicles ran different numbers of ticks: {sorted(map(str, ticks))}")
     report["shared_clock_ticks"] = ticks.pop() if len(ticks) == 1 else None
+    if definition and definition.get("links"):
+        report["link_events"], link_issues = link_problems([v["id"] for v in vehicles], logs)
+        report["problems"].extend(link_issues)
+    if definition and any(v.get("bundles_to") for v in definition["vehicles"]):
+        report["bpnode_counters"], bundle_issues = bundle_problems(definition, logs)
+        report["problems"].extend(bundle_issues)
     report["pass"] = not report["problems"]
     return report
 
@@ -157,7 +163,7 @@ def main(argv=None) -> int:
         report_dir = pathlib.Path(args.report_dir).resolve() if args.report_dir else (
             ROOT / "build" / "constellation-runs" / f"{args.constellation}-{stamp}")
         trace_root = report_dir / "traces"
-        constellation, vehicles = vehicle_plan(mission, args.constellation, args.scenario, trace_root)
+        definition, vehicles = vehicle_plan(mission, args.constellation, args.scenario, trace_root)
     except ConfigError as exc:
         return fail(str(exc))
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -165,7 +171,7 @@ def main(argv=None) -> int:
         pathlib.Path(v["trace_dir"]).mkdir(parents=True, exist_ok=True)
 
     compose = report_dir / "shire-compose.yaml"
-    compose.write_text(render_compose(args.mission, args.constellation, vehicles), encoding="utf-8")
+    compose.write_text(render_compose(args.mission, args.constellation, vehicles, has_links=bool(definition.get("links"))), encoding="utf-8")
     print(f"[constellation] {args.constellation}: {len(vehicles)} vehicle(s) {[v['id'] for v in vehicles]}; compose at {compose}", flush=True)
 
     if not args.no_build:
@@ -183,7 +189,7 @@ def main(argv=None) -> int:
     finally:
         run(["docker", "compose", "-f", str(compose), "down", "-v", "--remove-orphans"], env=env, check=False)
 
-    report = evaluate(vehicles, args.constellation, logs, finished, exit_code, trace_root)
+    report = evaluate(vehicles, args.constellation, logs, finished, exit_code, trace_root, definition)
     report.update(mission=args.mission, constellation=args.constellation, scenario=args.scenario,
                   duration_s=args.duration, speed=args.speed, git_sha=run(["git", "rev-parse", "HEAD"], check=False).stdout.strip())
     (report_dir / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

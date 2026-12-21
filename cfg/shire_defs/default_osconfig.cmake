@@ -60,5 +60,6 @@ set(OSAL_CONFIG_MAX_MODULES             64)
 
 # The maximum depth of any queue, which also bounds the message pipes cFE creates. NASA's BPNode validates its
 # default ADU proxy table against this value and exits at startup if a pipe depth exceeds it. The table asks for
-# 125 for one flow, and BPNode's own reference configuration uses 256.
-set(OSAL_CONFIG_QUEUE_MAX_DEPTH          256)
+# 125 for one flow. Keep this below 256: TO_LAB's default pipe depth is this value, and its depth is held in a
+# byte in places (SHIRE's TO_LAB coverage test fails to compile at 256).
+set(OSAL_CONFIG_QUEUE_MAX_DEPTH          128)

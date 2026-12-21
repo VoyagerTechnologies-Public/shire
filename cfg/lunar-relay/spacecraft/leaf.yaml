@@ -1,6 +1,5 @@
-# A leaf vehicle: a low lunar orbiter with attitude, power, and a radio. The crosslink component joins this
-# list when it lands, and leaves will then reach Earth only through the relay. The relay type extends this
-# file and changes only what differs.
+# A leaf vehicle: a low lunar orbiter with attitude, power, a radio, and a crosslink radio to its neighbors. The
+# relay type extends this file and changes only what differs.
 #
 # ADCS note: the Moon has no global magnetic field, so magnetometer based modes such as B-dot detumble are not
 # meaningful in lunar orbit. Use the Sun pointing and target tracking modes.
@@ -21,6 +20,7 @@ components:
   - name: "adcs"
   - name: "eps"
   - name: "radio"
+  - name: "crosslink"
 
 # Runs NASA's BPNode (Bundle Protocol). node_id is the vehicle's ipn node number, built into the flight software.
 # A constellation can give each vehicle its own node number.

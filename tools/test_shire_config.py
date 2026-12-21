@@ -397,7 +397,7 @@ class VehicleSelectionTests(unittest.TestCase):
             self.assertNotIn("vehicles", ic)
             self.assertEqual(ic["orbit"]["center"], "LUNA")
         self.assertEqual(orbits["relay"]["apoapsis_alt_km"], 8000.0)
-        self.assertEqual((orbits["leaf-1"]["true_anomaly_deg"], orbits["leaf-2"]["true_anomaly_deg"]), (0.0, 180.0))
+        self.assertEqual((orbits["leaf-1"]["true_anomaly_deg"], orbits["leaf-2"]["true_anomaly_deg"]), (300.0, 180.0))
 
     def test_overrides_merge_over_the_spacecraft_settings_key_by_key(self):
         vehicle = {"id": "x", "spacecraft": "leaf", "node_id": 7, "overrides": {"radio": {"spi_cs": 3}, "eps": {"soc": 1}}}

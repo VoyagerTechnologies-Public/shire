@@ -52,6 +52,7 @@
 #include "eps_msgids.h"
 #include "radio_msgids.h"
 #include "bpnode_msgids.h"
+#include "crosslink_msgids.h"
 
 
 /*************************************************************************
@@ -241,9 +242,9 @@ SCH_MessageEntry_t SCH_DefaultMessageTable[SCH_MAX_MESSAGES] =
     /* command ID #54 */
   { { CFE_MAKE_BIG16(BPNODE_CMD_MID),  CFE_MAKE_BIG16(0xC000), CFE_MAKE_BIG16(0x0001), 0x002D } }, /* BPNode channel and contact status HK request */
     /* command ID #55 */
-  { { CFE_MAKE_BIG16(SCH_UNUSED_MID) } },
+  { { CFE_MAKE_BIG16(CROSSLINK_PUMP_MID),  CFE_MAKE_BIG16(0xC000), CFE_MAKE_BIG16(0x0001), 0x0000 } }, /* Crosslink frame exchange */
     /* command ID #56 */
-  { { CFE_MAKE_BIG16(SCH_UNUSED_MID) } },
+  { { CFE_MAKE_BIG16(CROSSLINK_REQ_HK_MID),  CFE_MAKE_BIG16(0xC000), CFE_MAKE_BIG16(0x0001), 0x0000 } }, /* Crosslink HK Request */
     /* command ID #57 */
   { { CFE_MAKE_BIG16(SCH_UNUSED_MID) } },
     /* command ID #58 */

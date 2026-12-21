@@ -43,6 +43,7 @@ list(APPEND MISSION_GLOBAL_APPLIST
         demo
         eps
         radio
+        crosslink
         bpnode
         bplib
 )

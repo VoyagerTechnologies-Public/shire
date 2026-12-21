@@ -3,12 +3,13 @@
 #
 # The top-level orbit and attitude describe the low lunar orbit the leaf vehicles share, and apply to any
 # vehicle without an entry under `vehicles:`. Each vehicle entry overlays orbit, attitude, and
-# component_overrides for that vehicle id only. The leaves fly the same polar low orbit on opposite sides of
-# the Moon, so the Moon itself blocks the line of sight between them. The relay flies a high elliptical orbit
-# that keeps it in view of both for long stretches. The numbers are illustrative, not a specific mission design.
+# component_overrides for that vehicle id only. The leaves fly the same polar low orbit 120 degrees apart, so the
+# Moon blocks the line of sight between them. The relay flies a high elliptical orbit that keeps it in view of
+# both for the first stretch of a run, long enough to cover the scripted outage in crosslink-demo, and then the
+# low orbiters pass behind the Moon in turn. The numbers are illustrative, not a specific mission design.
 name: "lunar-formation"
 description: >
-  Two leaf vehicles on opposite sides of a 100 km polar lunar orbit, and a relay in a high elliptical
+  Two leaf vehicles 120 degrees apart in a 100 km polar lunar orbit, and a relay in a high elliptical
   lunar orbit.
 
 epoch:
@@ -37,7 +38,7 @@ component_overrides: {}
 
 vehicles:
   leaf-1:
-    orbit: {true_anomaly_deg: 0.0}
+    orbit: {true_anomaly_deg: 300.0}
   relay:
     orbit:
       periapsis_alt_km: 500.0

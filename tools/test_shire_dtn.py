@@ -50,7 +50,7 @@ class RenderTests(unittest.TestCase):
 
 
 class PruneStartupScriptTests(unittest.TestCase):
-    ALL = {"adcs", "demo", "eps", "radio"}
+    ALL = {"adcs", "crosslink", "demo", "eps", "radio"}
 
     def test_a_spacecraft_with_dtn_keeps_bpnode_and_its_library(self):
         kept, removed = prune_startup_script(SCRIPT, self.ALL, True)

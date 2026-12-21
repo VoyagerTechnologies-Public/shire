@@ -1,0 +1,36 @@
+#ifndef _CROSSLINK_EVENTS_H_
+#define _CROSSLINK_EVENTS_H_
+
+/* Standard app event IDs */
+#define CROSSLINK_RESERVED_EID        0
+#define CROSSLINK_STARTUP_INF_EID     1
+#define CROSSLINK_LEN_ERR_EID         2
+#define CROSSLINK_PIPE_ERR_EID        3
+#define CROSSLINK_SUB_CMD_ERR_EID     4
+#define CROSSLINK_SUB_REQ_HK_ERR_EID  5
+#define CROSSLINK_PROCESS_CMD_ERR_EID 6
+
+/* Standard command event IDs */
+#define CROSSLINK_CMD_ERR_EID         10
+#define CROSSLINK_CMD_NOOP_INF_EID    11
+#define CROSSLINK_CMD_RESET_INF_EID   12
+#define CROSSLINK_ENABLE_INF_EID      13
+#define CROSSLINK_ENABLE_ERR_EID      14
+#define CROSSLINK_DISABLE_INF_EID     15
+#define CROSSLINK_DISABLE_ERR_EID     16
+
+/* Hardware protocol event IDs */
+#define CROSSLINK_UART_INIT_ERR_EID  30
+#define CROSSLINK_UART_CLOSE_ERR_EID 31
+#define CROSSLINK_SOCKET_ERR_EID     32
+
+/* Standard telemetry event IDs */
+#define CROSSLINK_DEVICE_TLM_ERR_EID 40
+#define CROSSLINK_REQ_HK_ERR_EID     41
+
+/* Frame exchange event IDs */
+#define CROSSLINK_EXCHANGE_ERR_EID 44
+#define CROSSLINK_OVERSIZE_ERR_EID 45
+#define CROSSLINK_LINK_INF_EID     46
+
+#endif /* _CROSSLINK_EVENTS_H_ */

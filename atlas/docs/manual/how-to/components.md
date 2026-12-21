@@ -7,6 +7,7 @@ A SHIRE component keeps the artifacts needed to develop, exercise, integrate, an
 | Component | Simulated interface | Current role |
 | --- | --- | --- |
 | ADCS | UART | Models an integrated attitude determination and control unit that consumes 42 truth state and can command simulated magnetorquers and reaction wheels. |
+| Crosslink | UART and UDP | Carries Bundle Protocol bundles between the vehicles of a constellation over links with range, light time delay, line of sight, and scripted outages. |
 | Demo | UART | Provides a minimal reference payload and source for the component mold that echoes commands and produces representative housekeeping and three channel data. |
 | EPS | I2C | Models solar generation, battery state, and eight switched loads using solar input derived from 42 sun and eclipse state. |
 | Radio | SPI and GPIO | Models device commanding, buffered uplink/downlink, radio modes, and the ground radio path. |
@@ -14,7 +15,7 @@ A SHIRE component keeps the artifacts needed to develop, exercise, integrate, an
 CryptoLib is also under `comp/`, but it is integrated as an external library and standalone security processing service rather than following the same reference component mold.
 
 The active spacecraft decides which component simulators are built and loaded and which component applications remain in the generated CPU1 startup script.
-The current `cfg/shire_defs/targets.cmake` still compiles all four reference component applications into the cFS build.
+The current `cfg/shire_defs/targets.cmake` still compiles every reference component application into the cFS build, whether or not the active spacecraft flies it.
 See [Configuration](configuration.md#change-the-active-target).
 
 ## Standard layout

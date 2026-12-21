@@ -1,0 +1,13 @@
+{
+  "$schema": "https://yamcs.org/schema/parameter-table.schema.json",
+  "scroll": false,
+  "bufferSize": 10,
+  "parameters": [
+    "/CROSSLINK/CROSSLINK_HK_TLM/DEVICE_ENABLED",
+    "/CROSSLINK/CROSSLINK_HK_TLM/NUM_LINKS",
+    "/CROSSLINK/CROSSLINK_HK_TLM/LINKS_UP",
+    "/CROSSLINK/CROSSLINK_HK_TLM/FRAMES_SENT",
+    "/CROSSLINK/CROSSLINK_HK_TLM/FRAMES_RECEIVED",
+    "/CROSSLINK/CROSSLINK_HK_TLM/FRAMES_OVERSIZED"
+  ]
+}

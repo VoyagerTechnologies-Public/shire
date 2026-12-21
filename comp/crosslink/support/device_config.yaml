@@ -1,0 +1,11 @@
+crosslink:
+  string: "/dev/usart_9"
+  handle: 9
+  baudrate_hz: 115200
+  ms_timeout: 250
+  debug: false
+  # Set per vehicle from the constellation by the orchestrator (see tools/shire_crosslink_config.py).
+  vehicle_index: 0
+  body_radius_m: 0
+  peer_port: 5600
+  links: []

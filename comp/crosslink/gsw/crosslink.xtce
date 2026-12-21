@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xtce:SpaceSystem xmlns:xtce="http://www.omg.org/spec/XTCE/20180204" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="CROSSLINK" xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204 https://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd">
+
+  <!-- Housekeeping of the crosslink flight application (CROSSLINK_Hk_tlm_t in crosslink_msg.h). -->
+  <xtce:TelemetryMetaData>
+    <xtce:ParameterTypeSet>
+      <xtce:IntegerParameterType name="UINT8_Type" signed="false">
+        <xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+      </xtce:IntegerParameterType>
+
+      <xtce:IntegerParameterType name="UINT16_Type" signed="false">
+        <xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="leastSignificantByteFirst"/>
+      </xtce:IntegerParameterType>
+
+      <xtce:IntegerParameterType name="UINT32_Type" signed="false">
+        <xtce:IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="leastSignificantByteFirst"/>
+      </xtce:IntegerParameterType>
+
+      <xtce:EnumeratedParameterType name="DEVICE_ENABLED_Type" shortDescription="Crosslink radio enable status">
+        <xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <xtce:EnumerationList>
+          <xtce:Enumeration value="0" label="DISABLED"/>
+          <xtce:Enumeration value="1" label="ENABLED"/>
+        </xtce:EnumerationList>
+      </xtce:EnumeratedParameterType>
+    </xtce:ParameterTypeSet>
+
+    <xtce:ParameterSet>
+      <xtce:Parameter name="CMD_ERR_COUNT" parameterTypeRef="UINT8_Type"/>
+      <xtce:Parameter name="CMD_COUNT" parameterTypeRef="UINT16_Type"/>
+      <xtce:Parameter name="DEVICE_ERR_COUNT" parameterTypeRef="UINT8_Type"/>
+      <xtce:Parameter name="DEVICE_COUNT" parameterTypeRef="UINT16_Type"/>
+      <xtce:Parameter name="DEVICE_ENABLED" parameterTypeRef="DEVICE_ENABLED_Type"/>
+      <xtce:Parameter name="NUM_LINKS" parameterTypeRef="UINT8_Type" shortDescription="Crosslinks configured for this vehicle"/>
+      <xtce:Parameter name="LINKS_UP" parameterTypeRef="UINT8_Type" shortDescription="One bit for each crosslink the radio reports up"/>
+      <xtce:Parameter name="FRAMES_SENT" parameterTypeRef="UINT32_Type" shortDescription="Frames passed from BPNode to the radio"/>
+      <xtce:Parameter name="FRAMES_RECEIVED" parameterTypeRef="UINT32_Type" shortDescription="Frames passed from the radio to BPNode"/>
+      <xtce:Parameter name="FRAMES_OVERSIZED" parameterTypeRef="UINT32_Type" shortDescription="Bundles too large for the radio, dropped"/>
+    </xtce:ParameterSet>
+
+    <xtce:ContainerSet>
+      <xtce:SequenceContainer name="CROSSLINK_HK_TLM" shortDescription="CROSSLINK_Hk_tlm_t">
+        <xtce:EntryList>
+          <xtce:ParameterRefEntry parameterRef="CMD_ERR_COUNT"/>
+          <xtce:ParameterRefEntry parameterRef="CMD_COUNT"/>
+          <xtce:ParameterRefEntry parameterRef="DEVICE_ERR_COUNT"/>
+          <xtce:ParameterRefEntry parameterRef="DEVICE_COUNT"/>
+          <xtce:ParameterRefEntry parameterRef="DEVICE_ENABLED"/>
+          <xtce:ParameterRefEntry parameterRef="NUM_LINKS"/>
+          <xtce:ParameterRefEntry parameterRef="LINKS_UP"/>
+          <xtce:ParameterRefEntry parameterRef="FRAMES_SENT"/>
+          <xtce:ParameterRefEntry parameterRef="FRAMES_RECEIVED"/>
+          <xtce:ParameterRefEntry parameterRef="FRAMES_OVERSIZED"/>
+        </xtce:EntryList>
+        <xtce:BaseContainer containerRef="/CCSDS/CCSDS_TM">
+          <xtce:RestrictionCriteria>
+            <xtce:ComparisonList>
+              <xtce:Comparison parameterRef="/CCSDS/CCSDS_STREAMID" value="0x08FC"/>
+            </xtce:ComparisonList>
+          </xtce:RestrictionCriteria>
+        </xtce:BaseContainer>
+      </xtce:SequenceContainer>
+    </xtce:ContainerSet>
+  </xtce:TelemetryMetaData>
+
+  <xtce:CommandMetaData>
+    <xtce:MetaCommandSet>
+      <xtce:MetaCommand name="CROSSLINK_REQ_HK">
+        <xtce:BaseMetaCommand metaCommandRef="/CCSDS/CCSDS_TC">
+          <xtce:ArgumentAssignmentList>
+            <xtce:ArgumentAssignment argumentName="CCSDS_STREAMID" argumentValue="0x18FD"/>
+            <xtce:ArgumentAssignment argumentName="CCSDS_FC" argumentValue="0"/>
+          </xtce:ArgumentAssignmentList>
+        </xtce:BaseMetaCommand>
+        <xtce:ArgumentList/>
+        <xtce:CommandContainer name="CROSSLINK_REQ_HK_CommandContainer">
+          <xtce:EntryList/>
+        </xtce:CommandContainer>
+      </xtce:MetaCommand>
+
+      <xtce:MetaCommand name="CROSSLINK_NOOP_CC">
+        <xtce:BaseMetaCommand metaCommandRef="/CCSDS/CCSDS_TC">
+          <xtce:ArgumentAssignmentList>
+            <xtce:ArgumentAssignment argumentName="CCSDS_STREAMID" argumentValue="0x18FC"/>
+            <xtce:ArgumentAssignment argumentName="CCSDS_FC" argumentValue="0"/>
+          </xtce:ArgumentAssignmentList>
+        </xtce:BaseMetaCommand>
+        <xtce:ArgumentList/>
+        <xtce:CommandContainer name="CROSSLINK_NOOP_CC_CommandContainer">
+          <xtce:EntryList/>
+        </xtce:CommandContainer>
+      </xtce:MetaCommand>
+
+      <xtce:MetaCommand name="CROSSLINK_RST_COUNTERS_CC">
+        <xtce:BaseMetaCommand metaCommandRef="/CCSDS/CCSDS_TC">
+          <xtce:ArgumentAssignmentList>
+            <xtce:ArgumentAssignment argumentName="CCSDS_STREAMID" argumentValue="0x18FC"/>
+            <xtce:ArgumentAssignment argumentName="CCSDS_FC" argumentValue="1"/>
+          </xtce:ArgumentAssignmentList>
+        </xtce:BaseMetaCommand>
+        <xtce:ArgumentList/>
+        <xtce:CommandContainer name="CROSSLINK_RST_COUNTERS_CC_CommandContainer">
+          <xtce:EntryList/>
+        </xtce:CommandContainer>
+      </xtce:MetaCommand>
+
+      <xtce:MetaCommand name="CROSSLINK_ENABLE_CC">
+        <xtce:BaseMetaCommand metaCommandRef="/CCSDS/CCSDS_TC">
+          <xtce:ArgumentAssignmentList>
+            <xtce:ArgumentAssignment argumentName="CCSDS_STREAMID" argumentValue="0x18FC"/>
+            <xtce:ArgumentAssignment argumentName="CCSDS_FC" argumentValue="2"/>
+          </xtce:ArgumentAssignmentList>
+        </xtce:BaseMetaCommand>
+        <xtce:ArgumentList/>
+        <xtce:CommandContainer name="CROSSLINK_ENABLE_CC_CommandContainer">
+          <xtce:EntryList/>
+        </xtce:CommandContainer>
+      </xtce:MetaCommand>
+
+      <xtce:MetaCommand name="CROSSLINK_DISABLE_CC">
+        <xtce:BaseMetaCommand metaCommandRef="/CCSDS/CCSDS_TC">
+          <xtce:ArgumentAssignmentList>
+            <xtce:ArgumentAssignment argumentName="CCSDS_STREAMID" argumentValue="0x18FC"/>
+            <xtce:ArgumentAssignment argumentName="CCSDS_FC" argumentValue="3"/>
+          </xtce:ArgumentAssignmentList>
+        </xtce:BaseMetaCommand>
+        <xtce:ArgumentList/>
+        <xtce:CommandContainer name="CROSSLINK_DISABLE_CC_CommandContainer">
+          <xtce:EntryList/>
+        </xtce:CommandContainer>
+      </xtce:MetaCommand>
+    </xtce:MetaCommandSet>
+  </xtce:CommandMetaData>
+</xtce:SpaceSystem>

@@ -12,6 +12,8 @@ from pathlib import Path
 from shire_config import (CFG_DIR, ConfigError, MissionConfig, installed_components, load_global_config,
                           load_mission, load_yaml, vehicle_initial_conditions)
 from shire_dtn_config import normalize_dtn
+from shire_crosslink_config import crosslink_config
+from shire_dtn_tables import plan_vehicle_tables
 from shire_provenance import ROOT
 from shire_runner_lib import container_names
 
@@ -238,6 +240,19 @@ def check_constellations(mission: MissionConfig, components: set[str], errors: l
             if not runs_bundle_protocol:
                 errors.append(f"{where}: vehicle '{vehicle['id']}' flies spacecraft '{vehicle['spacecraft']}', "
                               f"which has no dtn: block, so it would not run Bundle Protocol")
+        for vehicle in constellation["vehicles"]:
+            try:
+                linked = crosslink_config(constellation, vehicle["id"]) is not None
+            except ValueError as exc:
+                errors.append(f"{where}: {exc}")
+                continue
+            try:
+                components = {c.get("name") for c in mission.load_spacecraft(vehicle["spacecraft"]).get("components") or []}
+            except ConfigError:
+                continue  # the broken spacecraft is reported with its own entry
+            if linked and "crosslink" not in components:
+                errors.append(f"{where}: vehicle '{vehicle['id']}' has links but spacecraft '{vehicle['spacecraft']}' "
+                              f"does not list the crosslink component that carries them")
         ic_name = constellation.get("initial_conditions")
         if ic_name is None:
             continue

@@ -142,8 +142,47 @@ The run reports each vehicle's tick count, its control trace hash and whether th
 It writes the logs and `result.json` under `build/constellation-runs/`.
 Running the same constellation twice gives identical control traces for every vehicle.
 
-The constellation still has no crosslink data path.
-The vehicles share a clock and each runs BPNode, and the crosslink component and the bundle contacts between vehicles are still being built.
+### Bundles between vehicles
+
+Every vehicle of a constellation that has `links` flies the `crosslink` component, which carries Bundle Protocol bundles between vehicles over simulated radio links.
+`make cfg-check` requires the component on a vehicle that has links.
+
+At build time the orchestrator renders each vehicle's BPNode contact, channel and ADU proxy tables from `links` into the build copy of `cfg/shire_defs/tables`, and cFE prefers them to BPNode's own defaults.
+Each link is one BPNode UDP contact on the vehicle's loopback, and a vehicle reaches vehicles that are not its neighbors through the neighbor on the shortest path.
+That is why a leaf lists the relay and the other leaf in one contact.
+The crosslink flight application is the other end of those loopback ports, and BPNode starts the contacts at boot.
+The same step derives the component's own settings for each vehicle: its neighbors, each link's range limit, delay, loss, seed and scripted disruptions, and the radius of the orbited body.
+
+The simulator in each vehicle's Director then decides what each link does with each frame, from both vehicles' positions at the same simulated time:
+
+* A frame is delayed by the light time over the range between the vehicles, and never by less than one tick.
+  A link with `delay: {mode: fixed, ms: N}` uses that delay instead.
+* A link is down when the vehicles are farther apart than `max_range_km`, when the orbited body is in the way, or during a scripted `outage`.
+  `drop` and `delay` disruptions add loss and delay for their window, and `drop_ppm` sets a steady loss.
+* Each direction of a link has its own loss generator, seeded from the constellation's `master_seed`, so a run repeats.
+
+Each Director prints a `CROSSLINK_LINK` line when a link goes up or down, with the simulated time, the reason and the range.
+Both ends of a link agree on the time.
+The flight application stops BPNode's contact for a link while the radio reports it down, so BPNode keeps the bundles for that neighbor instead of sending them into the outage, and sends them when the link returns.
+
+A vehicle with `bundles_to: <vehicle id>` wraps its Executive Services housekeeping in bundles addressed to that vehicle.
+The run reads each vehicle's BPNode counters from the flight software log and checks that the source accepted bundles, every vehicle on the way forwarded them, and the destination delivered them.
+In `crosslink-demo`, `leaf-1` sends to `leaf-2` through the relay.
+The relay to `leaf-2` link has a scripted outage from 300 s to 420 s.
+A run of 480 simulated seconds delivers all 119 bundles: the destination's delivered count stops rising at 300 s and jumps when the link returns at 420 s.
+The low orbiters pass behind the Moon in turn, so the Moon blocks the relay's line of sight to `leaf-1` from about 1470 s with this formation, and the demo's link events show it.
+
+Limits to know about:
+
+* Frames travel on the Directors' crosslink network as UDP datagrams, but the delivery time is simulated time, so wall clock speed does not change it.
+  BPNode's own threads still make bundles in wall time, so the tick that a bundle is first offered to the radio can shift between runs.
+  Compare settled counters, not exact times.
+* The radio carries bundles of at most 2048 bytes, and drops longer ones with an event.
+* There is no bandwidth limit on a link yet, and the crosslink is not encrypted.
+* BPNode supports three contacts per vehicle, and three destination patterns for each contact.
+  `make cfg-check` rejects a constellation that exceeds either.
+* The delivered bundle is counted but not unwrapped back into its original packet.
+
 Constellation runs keep no replay archive yet.
 
 ## Validate the configuration

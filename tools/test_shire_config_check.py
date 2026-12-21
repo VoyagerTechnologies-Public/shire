@@ -125,7 +125,7 @@ class CheckRepositoryTests(unittest.TestCase):
         ic = "lunar-relay/initial_conditions/lunar-formation.yaml"
         self.edit(ic, lambda d: d["vehicles"].pop("leaf-2"))
         self.assertReported("has no vehicles entry for 'leaf-2'")
-        self.edit(ic, lambda d: d["vehicles"].update({"leaf-2": {"orbit": {"true_anomaly_deg": 0.0}}}))
+        self.edit(ic, lambda d: d["vehicles"].update({"leaf-2": {"orbit": {"true_anomaly_deg": 300.0}}}))
         self.assertReported("vehicles 'leaf-1' and 'leaf-2' start in the same orbit")
         self.edit(ic, lambda d: d["vehicles"].update(ghost={"orbit": {}}))
         self.assertReported("has a vehicles entry 'ghost' that is not a vehicle")
@@ -182,6 +182,19 @@ class CheckRepositoryTests(unittest.TestCase):
         self.edit("lunar-relay/spacecraft/relay.yaml", lambda d: d.update(dtn=None))
         self.assertReported("vehicle 'relay' flies spacecraft 'relay', which has no dtn: block")
         self.assertFalse(any("vehicle 'leaf-1'" in line for line in self.problems()))
+
+    def test_crosslinks_must_fit_bpnode_contact_limits(self):
+        def hub(d):
+            d["vehicles"] += [{"id": "leaf-3", "spacecraft": "leaf", "node_id": 103},
+                              {"id": "leaf-4", "spacecraft": "leaf", "node_id": 104}]
+            d["links"] += [{"name": "relay-leaf-3", "endpoints": ["relay", "leaf-3"], "max_range_km": 12000},
+                           {"name": "relay-leaf-4", "endpoints": ["relay", "leaf-4"], "max_range_km": 12000}]
+        self.edit("lunar-relay/constellations/crosslink-demo.yaml", hub)
+        self.assertReported("vehicle 'relay' has 4 crosslinks but BPNode supports at most 3 contacts")
+
+    def test_bundles_to_must_name_another_vehicle(self):
+        self.edit("lunar-relay/constellations/crosslink-demo.yaml", lambda d: d["vehicles"][0].update(bundles_to="ghost"))
+        self.assertReported("bundles_to must name another vehicle in the constellation, not 'ghost'")
 
     def test_every_problem_is_collected_in_one_pass(self):
         self.edit("drm/spacecraft/sat-2.yaml", lambda d: d.update(spacecraft_id=1))

@@ -82,6 +82,10 @@ services:
     networks:
       net-{{ v.id }}:
         aliases: [shire-director]
+{%- if crosslink_subnet %}
+      crosslink:
+        ipv4_address: {{ v.crosslink_address }}
+{%- endif %}
     stdin_open: true
     tty: true
     depends_on:
@@ -188,6 +192,16 @@ networks:
   net-{{ v.id }}:
     driver: bridge
 {%- endfor %}
+{%- if crosslink_subnet %}
+  # The vehicles' crosslink simulators (one in each Director) reach each other here. Frames between the vehicles'
+  # flight software travel as the simulators' datagrams, so the link model, and not Docker, decides the delay and
+  # loss. The addresses are fixed because the simulators are configured with them (see tools/shire_dtn_tables.py).
+  crosslink:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: {{ crosslink_subnet }}
+{%- endif %}
 
 volumes:
 {%- for v in vehicles %}

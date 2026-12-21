@@ -41,6 +41,7 @@
 #include "demo_msgids.h"
 #include "eps_msgids.h"
 #include "radio_msgids.h"
+#include "crosslink_msgids.h"
 
 /* CF channel 0 output MID is configured in cf_def_config.c. */
 #define CF_PDU_TLM_MID 0x0FFD
@@ -80,6 +81,7 @@ TO_LAB_Subs_t TO_LAB_Subs = {.Subs = {
     {CFE_SB_MSGID_WRAP_VALUE(ADCS_HK_TLM_MID), {0, 0}, 32},
     {CFE_SB_MSGID_WRAP_VALUE(DEMO_HK_TLM_MID), {0, 0}, 4},
     {CFE_SB_MSGID_WRAP_VALUE(DEMO_DEVICE_TLM_MID), {0, 0}, 4},
+    {CFE_SB_MSGID_WRAP_VALUE(CROSSLINK_HK_TLM_MID), {0, 0}, 4},
     {CFE_SB_MSGID_WRAP_VALUE(EPS_HK_TLM_MID), {0, 0}, 4},
     {CFE_SB_MSGID_WRAP_VALUE(EPS_DEVICE_TLM_MID), {0, 0}, 4},
     {CFE_SB_MSGID_WRAP_VALUE(RADIO_HK_TLM_MID), {0, 0}, 4},

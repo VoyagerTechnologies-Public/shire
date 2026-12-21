@@ -19,6 +19,7 @@ import yaml
 
 from shire_provenance import ROOT
 from shire_eps_config import normalize_eps, merge_component_config
+from shire_crosslink_config import crosslink_config
 from shire_radio_config import normalize_radio
 from shire_limits_config import resolve_limits
 from shire_constellation_config import normalize_constellation
@@ -73,18 +74,30 @@ def select_vehicle(constellation: dict, vehicle_id: str | None) -> dict:
     return vehicles[vehicle_id]
 
 
-def apply_vehicle(spacecraft_cfg: dict, ic_cfg: dict, vehicle: dict) -> tuple[dict, dict]:
+def apply_vehicle(spacecraft_cfg: dict, ic_cfg: dict, vehicle: dict,
+                  constellation: dict | None = None) -> tuple[dict, dict]:
     """Specializes a spacecraft type and an initial condition bin for one constellation vehicle.
 
     The vehicle's node number replaces the spacecraft's `dtn.node_id`, and its per component overrides merge
     over the spacecraft's settings (above the spacecraft file, below the IC bin and the scenario). The IC becomes
-    the vehicle's own orbit and attitude. Neither input is modified."""
+    the vehicle's own orbit and attitude. With the constellation, a spacecraft that lists the `crosslink`
+    component also gets that component's links, derived from the constellation's links and the orbited body (the
+    spacecraft file's own crosslink settings sit under them, and the vehicle's overrides above). Neither input is
+    modified."""
     specialized = deepcopy(spacecraft_cfg)
+    vehicle_ic = vehicle_initial_conditions(ic_cfg, vehicle["id"])
     if "dtn" in specialized:
         specialized["dtn"] = deep_merge(specialized["dtn"] or {}, {"node_id": vehicle["node_id"]})
+    if constellation is not None and any(c.get("name") == "crosslink" for c in specialized.get("components") or []):
+        try:
+            derived = crosslink_config(constellation, vehicle["id"], (vehicle_ic.get("orbit") or {}).get("center", "EARTH"))
+        except ValueError as exc:
+            raise ConfigError(f"Vehicle '{vehicle['id']}': {exc}") from exc
+        if derived is not None:
+            specialized["crosslink"] = deep_merge(specialized.get("crosslink") or {}, derived)
     for component, settings in vehicle["overrides"].items():
         specialized[component] = deep_merge(specialized.get(component) or {}, settings)
-    return specialized, vehicle_initial_conditions(ic_cfg, vehicle["id"])
+    return specialized, vehicle_ic
 
 
 def load_yaml(path) -> dict | None:

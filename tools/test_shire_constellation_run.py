@@ -5,7 +5,8 @@ import unittest
 import yaml
 
 from shire_config import load_mission
-from shire_constellation_run import GSW_BASE_PORT, GSW_PORT_STRIDE, render_compose, vehicle_plan
+from shire_constellation_run import (GSW_BASE_PORT, GSW_PORT_STRIDE, bpnode_counters, bundle_problems, link_events,
+                                     link_problems, render_compose, vehicle_plan)
 
 ROLES = ("42", "gsw", "cryptolib", "director", "fsw")
 
@@ -110,3 +111,87 @@ class ConstellationComposeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CrosslinkNetworkTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        mission = load_mission("lunar-relay")
+        cls.constellation, cls.vehicles = vehicle_plan(mission, "crosslink-demo", "smoke", Path("/traces"))
+
+    def test_a_constellation_with_links_puts_every_director_on_the_crosslink_network(self):
+        compose = yaml.safe_load(render_compose("lunar-relay", "crosslink-demo", self.vehicles, has_links=True))
+        subnet = compose["networks"]["crosslink"]["ipam"]["config"][0]["subnet"]
+        self.assertEqual(subnet, "10.77.0.0/24")
+        addresses = [compose["services"][f"shire-director-{v['id']}"]["networks"]["crosslink"]["ipv4_address"]
+                     for v in self.vehicles]
+        self.assertEqual(addresses, ["10.77.0.10", "10.77.0.11", "10.77.0.12"])
+        for role in ("42", "gsw", "cryptolib", "fsw"):
+            self.assertNotIn("crosslink", compose["services"][f"shire-{role}-leaf-1"]["networks"])
+
+    def test_a_constellation_without_links_has_no_crosslink_network(self):
+        compose = yaml.safe_load(render_compose("lunar-relay", "crosslink-demo", self.vehicles))
+        self.assertNotIn("crosslink", compose["networks"])
+
+
+def counters_line(**values):
+    return "EVS Port1 2010-001-00:00:10.0 23/1/BPNODE 157: Node counters: " + " ".join(f"{k}={v}" for k, v in values.items())
+
+
+class BundleEvidenceTests(unittest.TestCase):
+    definition = {
+        "vehicles": [{"id": "a", "bundles_to": "c"}, {"id": "b", "bundles_to": None}, {"id": "c", "bundles_to": None}],
+        "links": [{"endpoints": ["a", "b"]}, {"endpoints": ["b", "c"]}],
+    }
+
+    def logs(self, a=1, b=1, c=1):
+        return {"shire-fsw-a": counters_line(generated=a, forwarded=0, delivered=0),
+                "shire-fsw-b": counters_line(generated=0, forwarded=b, delivered=0),
+                "shire-fsw-c": counters_line(generated=0, forwarded=0, delivered=c)}
+
+    def test_the_latest_counters_are_parsed(self):
+        log = counters_line(generated=1, delivered=0) + "\n" + counters_line(generated=4, delivered=2)
+        self.assertEqual(bpnode_counters(log), {"generated": 4, "delivered": 2})
+        self.assertIsNone(bpnode_counters("nothing here"))
+
+    def test_a_bundle_that_crossed_every_hop_passes(self):
+        counters, problems = bundle_problems(self.definition, self.logs())
+        self.assertEqual(problems, [])
+        self.assertEqual(counters["b"]["forwarded"], 1)
+
+    def test_each_missing_step_is_named(self):
+        for kwargs, who, text in (({"a": 0}, "a", "accepted no bundles"), ({"b": 0}, "b", "forwarded no bundles"),
+                                  ({"c": 0}, "c", "delivered no bundles")):
+            with self.subTest(missing=who):
+                _, problems = bundle_problems(self.definition, self.logs(**kwargs))
+                self.assertEqual(len(problems), 1)
+                self.assertIn(f"{who}: {text}", problems[0])
+
+    def test_missing_counters_and_ingress_failures_are_problems(self):
+        logs = self.logs()
+        logs["shire-fsw-b"] = "[CLA In #0]: Error ingressing bundle, RC = -141"
+        _, problems = bundle_problems(self.definition, logs)
+        self.assertTrue(any("Error ingressing bundle" in p for p in problems))
+        self.assertTrue(any("b: BPNode logged no counters" in p for p in problems))
+
+
+class LinkEventTests(unittest.TestCase):
+    LOG = ('CROSSLINK SIM: Initialized as crosslink_sim_uart9 with 1 link(s)\n'
+           'CROSSLINK_LINK {"t_s":0.00,"vehicle":1,"peer":2,"state":"up","reason":"clear","range_km":9909.9}\n'
+           'something else\n'
+           'CROSSLINK_LINK {"t_s":300.00,"vehicle":1,"peer":2,"state":"down","reason":"outage","range_km":9525.4}\n')
+
+    def test_link_events_are_read_in_order(self):
+        events = link_events(self.LOG)
+        self.assertEqual([(e["t_s"], e["state"], e["reason"]) for e in events],
+                         [(0.0, "up", "clear"), (300.0, "down", "outage")])
+        self.assertEqual(link_events("no events here"), [])
+
+    def test_a_simulator_that_gave_up_on_a_neighbor_is_a_problem(self):
+        logs = {"shire-director-a": self.LOG,
+                "shire-director-b": "CROSSLINK SIM: vehicle 1 gave up waiting for neighbor 0 at 1.00 s\n"}
+        events, problems = link_problems(["a", "b"], logs)
+        self.assertEqual(len(events["a"]), 2)
+        self.assertEqual(events["b"], [])
+        self.assertEqual(problems, ["b: the crosslink simulator gave up waiting for a neighbor"])
+        self.assertEqual(link_problems(["a"], logs)[1], [])

@@ -34,6 +34,8 @@ add_compile_options(
     -Wpointer-arith             # Warn about suspicious pointer operations
     -Werror                     # Treat warnings as errors (code should be clean)
     -Wno-error=strict-overflow  # GCC 14 warns in upstream OSAL inline time helpers
+    -Wno-error=maybe-uninitialized  # GCC 14 warns in upstream BPLib unit tests (bplib_cla_test.c)
+    -Wno-error=stringop-overread    # GCC 14 warns in upstream BPLib unit tests (bplib_arp_test.c)
     -Wno-format-truncation      # Inhibit printf-style format truncation warnings
     -Wno-stringop-truncation    # Inhibit string operation truncation warnings
     -Wno-packed-bitfield-compat # CryptoLib's packed SecurityAssociation_t names the GCC 4.4 bit-field layout change; the layout is what the library and its tests expect

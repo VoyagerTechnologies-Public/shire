@@ -19,7 +19,7 @@ MAX_NODE_ID = 2**32 - 1
 VEHICLE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,15}$")
 
 TOP_KEYS = {"constellation_name", "description", "initial_conditions", "master_seed", "vehicles", "links"}
-VEHICLE_KEYS = {"id", "spacecraft", "role", "node_id", "overrides"}
+VEHICLE_KEYS = {"id", "spacecraft", "role", "node_id", "overrides", "bundles_to"}
 LINK_KEYS = {"name", "endpoints", "type", "max_range_km", "delay", "drop_ppm", "bandwidth_kbps", "seed",
              "disruptions"}
 DISRUPTION_KEYS = {"type", "at_s", "until_s", "drop_ppm", "delay_ms"}
@@ -85,6 +85,7 @@ def normalize_vehicle(entry, index, spacecraft_names, component_names):
         # The index doubles as the 42 spacecraft index, so it is assigned and never user-set.
         "spacecraft_id": index,
         "overrides": deepcopy(overrides),
+        "bundles_to": entry.get("bundles_to"),
     }
 
 
@@ -214,6 +215,11 @@ def normalize_constellation(config, *, spacecraft_names, component_names):
                 raise ValueError(f"constellation vehicle {key} {vehicle[key]!r} is used more than once")
             seen.add(vehicle[key])
     ids = [v["id"] for v in vehicles]
+    for vehicle in vehicles:
+        target = vehicle["bundles_to"]
+        if target is not None and (target not in ids or target == vehicle["id"]):
+            raise ValueError(f"constellation vehicle {vehicle['id']!r} bundles_to must name another vehicle in the "
+                             f"constellation, not {target!r}")
 
     links = [normalize_link(entry, i, set(ids), master_seed) for i, entry in enumerate(config.get("links") or [])]
     names, pairs = set(), set()

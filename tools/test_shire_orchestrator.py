@@ -20,7 +20,7 @@ def prepare_repository(temporary, scenario=None):
     (root / "tools").mkdir()
     shutil.copytree(ROOT / "comp/eps/support", root / "comp/eps/support")
     shutil.copytree(ROOT / "comp/eps/gsw", root / "comp/eps/gsw")
-    for name in ("shire-orchestrator.py", "shire_provenance.py", "shire_eps_config.py", "shire_radio_config.py", "shire_runner_lib.py", "shire_config.py", "shire_constellation_config.py", "shire_dtn_config.py", "shire_eps_stacks.py",
+    for name in ("shire-orchestrator.py", "shire_provenance.py", "shire_eps_config.py", "shire_radio_config.py", "shire_runner_lib.py", "shire_config.py", "shire_constellation_config.py", "shire_dtn_config.py", "shire_dtn_tables.py", "shire_crosslink_config.py", "shire_eps_stacks.py",
                  "shire_board_config.py", "shire_limits_config.py"):
         shutil.copy2(ROOT / "tools" / name, root / "tools" / name)
     if scenario:
@@ -174,6 +174,22 @@ class ConfigurationPathsTests(unittest.TestCase):
                 self.assertTrue((definitions / "coverage-tests/CMakeLists.txt").is_file())
 
 
+    def test_components_the_spacecraft_does_not_list_still_get_their_default_header(self):
+        """The flight software build compiles every installed component, so each needs a generated header."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = prepare_repository(temporary)
+            (root / "comp/extra/support").mkdir(parents=True)
+            (root / "comp/extra/support/device_config.yaml").write_text("extra:\n  size: 4\n")
+            (root / "comp/extra/support/device_config.j2").write_text("#define EXTRA_SIZE {{ config.size }}\n")
+            (root / "comp/bare").mkdir()
+            result = subprocess.run([sys.executable, str(root / "tools/shire-orchestrator.py")],
+                                    cwd=root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual((root / "comp/extra/shared/device_cfg.h").read_text().strip(), "#define EXTRA_SIZE 4")
+            self.assertFalse((root / "comp/bare/shared").exists())
+            self.assertIn("from defaults", result.stdout)
+
+
 class TelemetryLimitsTests(unittest.TestCase):
     def build(self, scenario_limits=None, *extra):
         """Runs the orchestrator on a copy of the repository, returning (root, completed process)."""
@@ -260,7 +276,7 @@ class TelemetryLimitsTests(unittest.TestCase):
             snapshot = yaml.safe_load((output / 'scenario/smoke.snapshot.yaml').read_text())
             self.assertEqual(snapshot['resolved_ic']['orbit']['center'], 'LUNA')
             resolved = snapshot['resolved_components']
-            self.assertEqual(set(resolved) - {'__limits'}, {'adcs', 'eps', 'radio'})
+            self.assertEqual(set(resolved) - {'__limits'}, {'adcs', 'crosslink', 'eps', 'radio'})
             self.assertEqual(resolved['eps']['i2c_device_addr'], 0x1F)
             self.assertEqual((resolved['radio']['uplink_delay_ms'], resolved['radio']['downlink_delay_ms']), (1282, 1282))
             self.assertEqual(resolved['__limits']['/EPS/BATTERY_VOLTAGE'], {'yellow': {'min': 21.0}, 'red': {'min': 19.0}})
@@ -328,7 +344,7 @@ class TelemetryLimitsTests(unittest.TestCase):
                 compose = yaml.safe_load((root / 'build/lunar-relay/shire-compose.yaml').read_text())
                 self.assertIn(f'shire-fsw-lunar-relay:{vehicle}', {s.get('image') for s in compose['services'].values()})
             self.assertEqual(seen['relay'], (('500.0', '8000.0'), '180.0'))
-            self.assertEqual(seen['leaf-1'], (('100.0', '100.0'), '0.0'))
+            self.assertEqual(seen['leaf-1'], (('100.0', '100.0'), '300.0'))
             self.assertEqual(seen['leaf-2'], (('100.0', '100.0'), '180.0'))
 
     def test_a_vehicle_that_is_not_in_the_constellation_stops_the_build_with_the_choices(self):

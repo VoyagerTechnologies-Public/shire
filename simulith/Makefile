@@ -107,9 +107,9 @@ stop:
 test:
 	docker run --rm --network none -v $(TOPDIR):$(TOPDIR) --user $(shell id -u):$(shell id -g) --name $(CONTAINER_NAME) -w $(CURDIR) $(BUILD_IMAGE) make clean build-test
 
-# Discover testable components by reading build/build.yaml.
-# Falls back to "demo" if build.yaml is absent.
-COMP_TESTS ?= $(shell python3 -c "import yaml,os;f='$(TOPDIR)/build/build.yaml';cfg=yaml.safe_load(open(f)) if os.path.exists(f) else {};sc=cfg.get('spacecraft_cfg',{});comps=(sc if 'components' in sc else cfg.get('mission_cfg',{})).get('components',[]);print(' '.join(c['name'] for c in comps if 'name' in c and os.path.isdir('$(TOPDIR)/comp/'+c['name']+'/test-sim')))" 2>/dev/null || echo "demo eps radio")
+# Discover testable components: the configured build's (build/build.yaml), plus components whose tests bring their own
+# fixed configuration. See tools/shire-sim-test-components.py. Falls back to a fixed list if that fails.
+COMP_TESTS ?= $(shell python3 $(TOPDIR)/tools/shire-sim-test-components.py 2>/dev/null || echo "demo eps radio crosslink")
 
 # Build and run the component-simulator tests for each entry in COMP_TESTS.
 # Recreate the Simulith build directory first because runtime image staging may
