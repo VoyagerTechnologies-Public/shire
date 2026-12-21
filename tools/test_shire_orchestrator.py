@@ -1,5 +1,6 @@
 """Verify configuration discovery is independent of the caller's directory."""
 from pathlib import Path
+import os
 import shutil
 import re
 import subprocess
@@ -284,6 +285,60 @@ class EventLimitTests(unittest.TestCase):
                     snapshot = yaml.safe_load((root / "build/drm/scenario" / f"{scenario}.snapshot.yaml").read_text())
                     self.assertEqual(snapshot["resolved_components"]["__fsw"],
                                      {"event_burst_max": 1000000, "event_refill_per_sec": 1000000})
+
+
+    def test_regeneration_rewrites_only_the_files_whose_content_changed(self):
+        # Build tools recompile from modification times, so an identical rerun must not touch any generated
+        # file, and a changed file must look newer than whatever was built from its previous content.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = prepare_repository(temporary, "nominal")
+            active = root / "build/active.yaml"
+            definitions = root / "build/drm/sat-1/shire_defs"
+            watched = {
+                "device_cfg": root / "comp/eps/shared/device_cfg.h",
+                "platform": definitions / "cpu1_platform_cfg.h",
+                "startup": definitions / "cpu1_cfe_es_startup.scr",
+                "42": root / "build/drm/42_config/Inp_Sim.txt",
+            }
+            old = 1_000_000_000
+
+            def configure(scenario):
+                selection = yaml.safe_load(active.read_text())
+                selection["scenario"] = scenario
+                active.write_text(yaml.safe_dump(selection))
+                result = subprocess.run([sys.executable, str(root / "tools/shire-orchestrator.py")],
+                                        cwd=root, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            def backdate():
+                for path in watched.values():
+                    os.utime(path, (old, old))
+
+            def rewritten():
+                return {name for name, path in watched.items() if path.stat().st_mtime > old}
+
+            configure("nominal")
+            backdate()
+            configure("nominal")
+            self.assertEqual(rewritten(), set())
+            # Debug changes only the component header; the FSW definitions and 42 inputs are untouched.
+            configure("debug")
+            self.assertEqual(rewritten(), {"device_cfg"})
+            self.assertRegex(watched["device_cfg"].read_text(), r"(?m)^#define EPS_CFG_DEBUG\b")
+            backdate()
+            # Retained events rewrite the platform definitions, which must then look newer than before.
+            configure("eps-functional")
+            self.assertIn("platform", rewritten())
+            self.assertIn("1000000", watched["platform"].read_text())
+            backdate()
+            # Going back must restore the baseline text and also look new, not carry the source's older time.
+            configure("nominal")
+            self.assertIn("platform", rewritten())
+            self.assertEqual(watched["platform"].read_text(),
+                             (ROOT / "cfg/shire_defs/cpu1_platform_cfg.h").read_text())
+            backdate()
+            configure("nominal")
+            self.assertEqual(rewritten(), set())
 
 
 if __name__ == "__main__":

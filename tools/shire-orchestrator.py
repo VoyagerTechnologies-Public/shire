@@ -7,6 +7,7 @@ import argparse
 import sys
 import os
 import re
+import shutil
 import uuid
 from jinja2 import Environment, FileSystemLoader
 import yaml
@@ -38,6 +39,38 @@ def load_yaml(path):
         return None
     with open(path, "r") as f:
         return yaml.safe_load(f)
+
+
+def write_if_changed(path, content):
+    """Write text to path only when it differs from what is there; return whether it was written.
+
+    Build tools decide what to recompile from file modification times, so rewriting identical content
+    makes every dependent source rebuild for nothing. A file that does change gets a fresh time.
+    """
+    try:
+        with open(path, "r") as f:
+            if f.read() == content:
+                return False
+    except FileNotFoundError:
+        pass
+    with open(path, "w") as f:
+        f.write(content)
+    return True
+
+
+def copy_if_changed(source, destination):
+    """Copy a file only when its bytes differ from the destination, stamping a fresh modification time.
+
+    shutil.copy2 would stamp the source's (older) time on a changed file, so a build could treat it as
+    older than objects compiled from the previous variant of the same file and skip the rebuild.
+    """
+    if os.path.exists(destination):
+        with open(source, "rb") as a, open(destination, "rb") as b:
+            if a.read() == b.read():
+                return False
+    shutil.copyfile(source, destination)
+    shutil.copymode(source, destination)
+    return True
 
 
 def retain_runtime_events(platform_config):
@@ -293,9 +326,8 @@ def main():
                 # Output path for the generated config (e.g., comp/<name>/shared/<name>_cfg.h)
                 output_path = os.path.abspath(os.path.join(CFG_DIR, f'../comp/{comp_name}/shared/device_cfg.h'))
                 os.makedirs(os.path.dirname(output_path), exist_ok=True)
-                with open(output_path, 'w') as f:
-                    f.write(output)
-                print(f"[orchestrator] device_cfg.h written to {output_path}")
+                changed = write_if_changed(output_path, output)
+                print(f"[orchestrator] device_cfg.h {'written to' if changed else 'unchanged at'} {output_path}")
             else:
                 print(f"[orchestrator] No config or template found for component '{comp_name}', skipping.")
 
@@ -369,9 +401,8 @@ def main():
                 env = Environment(loader=FileSystemLoader(sim_template_path))
                 template = env.get_template(template_file)
                 output = template.render(ic=ic_cfg, **extra_context)
-                with open(output_path, "w") as f:
-                    f.write(output)
-                print(f"[orchestrator] {output_name} written to {output_path} (initial_conditions={ic_name})")
+                changed = write_if_changed(output_path, output)
+                print(f"[orchestrator] {output_name} {'written to' if changed else 'unchanged at'} {output_path} (initial_conditions={ic_name})")
             else:
                 print(f"[orchestrator] {template_file} template not found, skipping {output_name} generation.")
 
@@ -420,28 +451,34 @@ def main():
         baseline_cfg_dir = os.path.abspath(os.path.join(CFG_DIR, 'shire_defs'))
         os.makedirs(build_cfg_dir, exist_ok=True)
 
-        # Copy all baseline config files to build/<mission>/<spacecraft>/cfg
-        import shutil
+        # Copy all baseline config files to build/<mission>/<spacecraft>/cfg. Files this script edits below are
+        # produced from the baseline text instead, so an unchanged result never gets a new modification time.
+        retained_events = bool(scenario_cfg.get('retain_all_events'))
+        edited = {"cpu1_cfe_es_startup.scr"}
+        if retained_events:
+            edited |= {f'cpu{cpu}_platform_cfg.h' for cpu in (1, 2)}
         for item in os.listdir(baseline_cfg_dir):
-            s = os.path.join(baseline_cfg_dir, item)
+            src = os.path.join(baseline_cfg_dir, item)
             d = os.path.join(build_cfg_dir, item)
-            if os.path.isdir(s):
+            if os.path.isdir(src):
                 if os.path.exists(d):
                     shutil.rmtree(d)
-                shutil.copytree(s, d)
+                shutil.copytree(src, d)
+            elif item in edited:
+                continue
             else:
-                shutil.copy2(s, d)
+                copy_if_changed(src, d)
         print(f"[orchestrator] Baseline FSW config files copied to {build_cfg_dir}")
-        if scenario_cfg.get('retain_all_events'):
+        if retained_events:
             for cpu in (1,2):
-                path = os.path.join(build_cfg_dir, f'cpu{cpu}_platform_cfg.h')
-                with open(path) as stream: text=stream.read()
-                text = retain_runtime_events(text)
-                with open(path,'w') as stream: stream.write(text)
+                name = f'cpu{cpu}_platform_cfg.h'
+                with open(os.path.join(baseline_cfg_dir, name)) as stream: text=stream.read()
+                write_if_changed(os.path.join(build_cfg_dir, name), retain_runtime_events(text))
             print('[orchestrator] Runtime event limits raised; unit tests retain baseline squelch limits')
 
         # Manipulate cpu1_cfe_es_startup.scr to remove lines for components not enabled for the spacecraft
-        startup_scr_path = os.path.join(build_cfg_dir, "cpu1_cfe_es_startup.scr")
+        startup_scr_path = os.path.join(baseline_cfg_dir, "cpu1_cfe_es_startup.scr")
+        startup_scr_output_path = os.path.join(build_cfg_dir, "cpu1_cfe_es_startup.scr")
         enabled_components = set()
         # Get enabled components from spacecraft_cfg (preferred) or mission_cfg
         if merged["spacecraft_cfg"] and "components" in merged["spacecraft_cfg"]:
@@ -477,9 +514,8 @@ def main():
                         new_lines.append(line)
                 else:
                     new_lines.append(line)
-            with open(startup_scr_path, "w") as f:
-                f.writelines(new_lines)
-            print(f"[orchestrator] Updated {startup_scr_path} to only include enabled spacecraft components: {sorted(enabled_components)}")
+            write_if_changed(startup_scr_output_path, "".join(new_lines))
+            print(f"[orchestrator] Updated {startup_scr_output_path} to only include enabled spacecraft components: {sorted(enabled_components)}")
         else:
             print(f"[orchestrator] {startup_scr_path} not found, skipping manipulation.")
 

@@ -67,10 +67,12 @@ Coverage reports show which code executed and do not establish that an acceptanc
 | Monte Carlo campaigns | `make campaign CAMPAIGN=<name>` with `cfg/drm/campaigns/*.yaml` | Dispersed trials of one scenario aggregated into a campaign report and dataset |
 | Processor in the loop | `make board-test BOARD=<profile>` and `make board-scenario SCENARIO=<name> BOARD=<profile>` with `cfg/boards/*.yaml` | The cFS target on an emulated or physical Linux processor with host simulators and YAMCS, without qualifying peripherals |
 | Atlas validation | `make docs-check` | Markdown, asset, procedure, command reference, and strict site build checks |
-| Repository CI | `.github/workflows/ci.yml` and `.github/workflows/docs.yml` | Simulith, flight software, and CLI builds, flight software, component simulator, and Simulith core tests, complexity analysis, and Atlas validation |
+| Repository CI | `.github/workflows/ci.yml` and `.github/workflows/docs.yml` | Simulith, flight software, debug configuration flight software, and CLI builds, flight software, component simulator, and Simulith core tests, complexity analysis, and Atlas validation |
 
 The CI workflow runs on pull requests and on pushes to `main` or `dev` inside the pinned `shire-base:0.0.1` image.
 It builds the component simulators with Simulith, the flight software, and the component CLIs.
+The `build-fsw-debug` job selects the `debug` scenario, which defines every component's `*_CFG_DEBUG`, and builds the flight software and the component simulators with it, so a compile error that exists only in debug code is caught.
+A new push to a pull request cancels that pull request's earlier CI runs, while pushes to `main` or `dev` always run to completion.
 The `test-fsw` job runs the cFS unit tests with coverage and the cyclomatic complexity analysis through `make build-complexity`.
 The `test-component-simulators` job runs `make -C simulith build-comp-test`, and the `test-simulith` job runs `make -C simulith build-test` for the Simulith core.
 Those three test jobs upload coverage to Codecov with the flags `fsw`, `component-sim`, and `simulith`.
