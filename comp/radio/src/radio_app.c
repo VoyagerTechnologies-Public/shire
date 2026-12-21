@@ -944,8 +944,8 @@ void RADIO_ServiceUplink(void)
 
                                 CFE_SB_MsgId_t msg_id = CFE_SB_INVALID_MSG_ID;
                                 size_t msg_len = 0;
-                                if (CFE_MSG_GetMsgId((CFE_MSG_Message_t *)&sb_buf->Msg, &msg_id) == CFE_SUCCESS &&
-                                    CFE_MSG_GetSize((CFE_MSG_Message_t *)&sb_buf->Msg, &msg_len) == CFE_SUCCESS)
+                                if (CFE_MSG_GetMsgId((CFE_MSG_Message_t *)potential_packet, &msg_id) == CFE_SUCCESS &&
+                                    CFE_MSG_GetSize((CFE_MSG_Message_t *)potential_packet, &msg_len) == CFE_SUCCESS)
                                 {
                                     OS_printf("RADIO: forwarding space packet to SB MsgId=0x%04X len=%zu\n", CFE_SB_MsgIdToValue(msg_id), msg_len);
                                 }

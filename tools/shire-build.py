@@ -4,8 +4,10 @@ SHIRE Build Script - Builds only configured components based on build.yaml
 Integrates with shire-orchestrator.py and Makefile
 """
 import argparse
+import concurrent.futures
 import os
 import sys
+import threading
 import yaml
 import subprocess
 
@@ -20,6 +22,13 @@ FSW_DIR = os.environ.get("FSW_DIR", "cfs")
 GSW_DIR = os.environ.get("GSW_DIR", "yamcs")
 
 DOCKER_ENV = {**os.environ, "DOCKER_BUILDKIT": "1"}
+
+# SHIRE_BUILD_SERIAL=1 builds every stage one after another, as this script did before stages ran
+# concurrently. It is the fallback if a concurrent build misbehaves and the baseline for timing it.
+SERIAL = os.environ.get("SHIRE_BUILD_SERIAL", "") not in ("", "0")
+
+# State for a task running inside run_tasks(): the output it collects and the make jobs it may use.
+_task = threading.local()
 
 
 def fail(msg):
@@ -89,12 +98,10 @@ def run_make(target, cwd=None, env_vars=None, make_vars=None, capture=False, job
         make_vars: Variables to pass as make arguments (VAR=value)
     """
     if jobs is None:
-        # Determine number of parallel jobs
-        try:
-            nproc = int(subprocess.check_output(["nproc"], text=True).strip())
-            jobs = max(1, nproc - 1)
-        except:
-            jobs = 1
+        jobs = getattr(_task, "jobs", None) or available_jobs()
+    # Inside a concurrent task, collect the output so it can be printed as one block when the task ends.
+    buffer = getattr(_task, "buffer", None)
+    capture = capture or buffer is not None
     
     cwd = cwd or ROOT_DIR
     env = os.environ.copy()
@@ -135,7 +142,11 @@ def run_make(target, cwd=None, env_vars=None, make_vars=None, capture=False, job
         
         cmd.append(target)
     
-    print(f"[build] Running: {' '.join(cmd[-3:])} in {cwd}")
+    announcement = f"[build] Running: {' '.join(cmd[-3:])} in {cwd}"
+    if buffer is None:
+        print(announcement)
+    else:
+        buffer.append(announcement + "\n")
     
     result = subprocess.run(
         cmd, 
@@ -145,10 +156,63 @@ def run_make(target, cwd=None, env_vars=None, make_vars=None, capture=False, job
         text=True
     )
     
+    if buffer is not None:
+        buffer.append((result.stdout or "") + (result.stderr or ""))
     if result.returncode != 0:
         fail(f"Command failed: {' '.join(cmd[-3:])}")
     
     return result
+
+
+def available_jobs():
+    """Parallel make jobs for a stage that has the machine to itself: one fewer than the CPUs."""
+    try:
+        return max(1, int(subprocess.check_output(["nproc"], text=True).strip()) - 1)
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return 1
+
+
+def run_tasks(tasks):
+    """Run independent build stages, concurrently unless SHIRE_BUILD_SERIAL is set.
+
+    tasks is a list of (label, function, heavy). A heavy task (the flight software compile, which can use
+    every CPU on its own) keeps the full job budget; the light ones (Simulith, the component simulators)
+    share a quarter of it between them so the machine is not oversubscribed by much. Each task's output is
+    printed as one block when it ends. On a failure the other tasks are allowed to finish, rather than
+    killing their containers mid-write, and then the build fails.
+    """
+    if SERIAL or len(tasks) < 2:
+        for _, function, _ in tasks:
+            function()
+        return
+
+    total = available_jobs()
+    light = sum(1 for _, _, heavy in tasks if not heavy)
+    light_jobs = max(1, total // 4 // max(1, light))
+
+    def run(label, function, jobs):
+        _task.buffer, _task.jobs = [], jobs
+        try:
+            function()
+            return label, True, "".join(_task.buffer)
+        except SystemExit:
+            return label, False, "".join(_task.buffer)
+        finally:
+            _task.buffer = _task.jobs = None
+
+    failed = []
+    print(f"[build] Building concurrently: {', '.join(label for label, _, _ in tasks)}")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+        futures = [pool.submit(run, label, function, total if heavy else light_jobs)
+                   for label, function, heavy in tasks]
+        for future in concurrent.futures.as_completed(futures):
+            label, ok, output = future.result()
+            print(f"\n[build] ----- {label}: {'done' if ok else 'FAILED'} -----")
+            print(output, end="" if output.endswith("\n") or not output else "\n")
+            if not ok:
+                failed.append(label)
+    if failed:
+        fail(f"Build failed: {', '.join(failed)}")
 
 
 def build_simulith(config, builddirs):
@@ -261,8 +325,11 @@ def build_simulith_director_and_server(config, builddirs):
     run_make("server", cwd=simulith_dir, env_vars=env_vars, in_docker=False)
 
 
-def build_sim(config):
-    """Build all simulation components"""
+def build_sim(config, with_fsw=False):
+    """Build all simulation components
+
+    with_fsw also compiles the flight software in the same concurrent phase; the caller packages it afterwards.
+    """
     print(f"\n{'='*60}")
     print(f"[build] Building Simulation Components")
     print(f"{'='*60}")
@@ -275,12 +342,15 @@ def build_sim(config):
     # Build 42 first (it's now a separate top-level component)
     build_42(config, builddirs)
     
-    # Build Simulith core
-    build_simulith(config, builddirs)
-    
-    # Build each enabled component's simulator
-    for comp_name in components:
-        build_component_sim(comp_name, builddirs)
+    # Compile Simulith core and each enabled component's simulator. These are independent of each other
+    # (each has its own build directory) and of the flight software compile, so they run concurrently. The
+    # Docker image steps below stay serial: their contexts include these build directories.
+    tasks = [("simulith", lambda: build_simulith(config, builddirs), False)]
+    tasks += [(f"{name}/sim", lambda name=name: build_component_sim(name, builddirs), False)
+              for name in components]
+    if with_fsw:
+        tasks.append(("fsw", lambda: compile_fsw(config), True))
+    run_tasks(tasks)
     
     # Build director and server
     build_simulith_director_and_server(config, builddirs)
@@ -294,6 +364,12 @@ def build_fsw(config):
     print(f"[build] Building Flight Software")
     print(f"{'='*60}")
     
+    compile_fsw(config)
+    package_fsw(config)
+
+
+def compile_fsw(config):
+    """Compile the flight software binaries"""
     builddirs = get_build_dirs(config)
     mission = config["mission"]
     spacecraft = config["spacecraft"]
@@ -313,6 +389,13 @@ def build_fsw(config):
     # Build FSW using internal target
     print(f"[build] Building FSW binaries...")
     run_make("build-fsw", cwd=fsw_dir, env_vars=env_vars, in_docker=True)
+
+
+def package_fsw(config):
+    """Copy the simulation library next to the binaries and build the flight software runtime image"""
+    builddirs = get_build_dirs(config)
+    mission = config["mission"]
+    spacecraft = config["spacecraft"]
     
     # Copy libsimulith.so if available
     lib_dir = os.path.join(ROOT_DIR, "build", mission, spacecraft, "lib")
@@ -440,16 +523,15 @@ def build_cli(config):
     print(f"[build] Building 42 simulator...")
     build_42(config, builddirs)
 
-    # Build simulith core (includes simulith-director)
-    print(f"[build] Building Simulith core...")
-    build_simulith(config, builddirs)
-    
     # Device headers describe the mission topology, including EPS consumers.
     # Build that same topology even when only one component has a CLI client.
     sim_components = list(dict.fromkeys(get_enabled_components(config) + cli_components))
     print(f"[build] CLI simulation components: {', '.join(sim_components)}")
-    for comp_name in sim_components:
-        build_component_sim(comp_name, builddirs)
+    # Simulith core (includes simulith-director) and the component simulators are independent compiles.
+    tasks = [("simulith", lambda: build_simulith(config, builddirs), False)]
+    tasks += [(f"{name}/sim", lambda name=name: build_component_sim(name, builddirs), False)
+              for name in sim_components]
+    run_tasks(tasks)
     
     # Build simulith-director Docker image
     print(f"[build] Building simulith-director image...")
@@ -464,8 +546,17 @@ def build_cli(config):
 
 def build_all(config):
     """Build everything: sim, fsw, gsw"""
-    build_sim(config)
-    build_fsw(config)
+    if SERIAL:
+        build_sim(config)
+        build_fsw(config)
+    else:
+        # The flight software compile shares the simulation compile phase; its runtime image is built
+        # afterwards, once nothing else is writing under build/ (the image's Docker context).
+        build_sim(config, with_fsw=True)
+        print(f"\n{'='*60}")
+        print(f"[build] Packaging Flight Software")
+        print(f"{'='*60}")
+        package_fsw(config)
     build_gsw(config)
 
 

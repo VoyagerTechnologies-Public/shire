@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes its earlier runs. Pushes to main and dev always run to completion.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CTEST_OUTPUT_ON_FAILURE: "true"
 
@@ -36,12 +41,12 @@ jobs:
           shopt -s nullglob
           for directory in comp/*/sim; do
             if [[ -f "$directory/Makefile" ]]; then
-              make -C "$directory" build-sim
+              make -j"$(nproc)" -C "$directory" build-sim
             fi
           done
 
       - name: Build Simulith
-        run: make -C simulith build-sim
+        run: make -j"$(nproc)" -C simulith build-sim
 
       - name: Upload Simulith artifacts
         uses: actions/upload-artifact@v7
@@ -87,6 +92,56 @@ jobs:
             build/
           retention-days: 1
           if-no-files-found: error
+
+  build-fsw-debug:
+    name: Build flight software (debug)
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ vars.SHIRE_BUILD_IMAGE || 'ghcr.io/voyagertechnologies-public/shire-base:0.0.1' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Configure SHIRE
+        working-directory: tools
+        run: python3 shire-orchestrator.py
+
+      # The debug scenario turns debug on for every selected component, which defines each
+      # component's *_CFG_DEBUG in its generated device_cfg.h. Code under those guards is not
+      # compiled by any other job, so a debug-only compile error is caught here.
+      - name: Select the debug scenario
+        working-directory: tools
+        run: |
+          python3 - <<'PY'
+          import yaml
+          path = '../build/active.yaml'
+          active = yaml.safe_load(open(path))
+          active['scenario'] = 'debug'
+          yaml.safe_dump(active, open(path, 'w'))
+          PY
+          python3 shire-orchestrator.py
+
+      - name: Build flight software with debug enabled
+        shell: bash
+        run: |
+          MISSION=$(python3 -c "import yaml; print(yaml.safe_load(open('build/active.yaml'))['mission'])")
+          SPACECRAFT=$(python3 -c "import yaml; print(yaml.safe_load(open('build/active.yaml'))['spacecraft'])")
+          FSW_DIR=$(python3 -c "import yaml; print(yaml.safe_load(open('build/active.yaml')).get('fsw_dir', 'cfs'))")
+          JOBS=$(nproc)
+          make -j"$JOBS" -C "$FSW_DIR" MISSION="$MISSION" SPACECRAFT="$SPACECRAFT" build-fsw
+
+      - name: Build component simulators with debug enabled
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for directory in comp/*/sim; do
+            if [[ -f "$directory/Makefile" ]]; then
+              make -j"$(nproc)" -C "$directory" build-sim
+            fi
+          done
 
   test-fsw:
     name: Test flight software
@@ -304,6 +359,6 @@ jobs:
           shopt -s nullglob
           for directory in comp/*/cli; do
             if [[ -f "$directory/Makefile" ]]; then
-              make -C "$directory" build-cli
+              make -j"$(nproc)" -C "$directory" build-cli
             fi
           done

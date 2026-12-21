@@ -166,6 +166,13 @@ FSW CI compiles with one Make job per available runner CPU and sets
 Coverage processing defaults to one worker outside CI.
 The FSW tests still run sequentially, preserving their existing filesystem and IPC behavior.
 
+`make build` compiles Simulith, the component simulators, and the flight software at the same time, because they use separate build directories.
+The Docker image steps stay in sequence afterwards, since their build contexts include those directories.
+Each concurrent stage's output is printed as one block when the stage ends.
+If one stage fails, the others finish before the build stops.
+Set `SHIRE_BUILD_SERIAL=1` to build every stage one after another.
+The orchestrator rewrites a generated file, such as a component `device_cfg.h`, only when its content changes, so repeating a build with the same scenario does not recompile unchanged code.
+
 ## What stays and what changes
 
 | Layer | Expected transition |
@@ -258,9 +265,11 @@ Consumers must still validate wire protocols, identifiers, timing, device driver
 ## Automation status
 
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main` or `dev`.
-It defines separate Simulith, FSW, and CLI build jobs, runs the FSW, component
+It defines separate Simulith, FSW, debug configuration FSW, and CLI build jobs, runs the FSW, component
 simulator, and Simulith core test builds, and uploads their explicitly scoped
 coverage to Codecov.
+The debug configuration job builds the FSW and component simulators with `debug: true` on every component, which compiles the `*_CFG_DEBUG` code that no other job builds.
+A new push to a pull request cancels that pull request's earlier runs.
 `.github/workflows/docs.yml` validates the Atlas on pull requests and pushes to `main` or `dev`.
 It publishes GitHub Pages only after a successful push build on `main`.
 

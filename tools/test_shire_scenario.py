@@ -89,6 +89,8 @@ class ScenarioTests(unittest.TestCase):
             up = next(call for call in run.call_args_list if 'up' in call.args[0])
             self.assertTrue(up.args[0][3].endswith('/build/drm/shire-compose.yaml'))
             self.assertEqual(up.kwargs['env']['SIMULITH_SCENARIO_ENABLED'], '0')
+            # The Simulith server rejects 0.0, so maximum speed must reach it as the word max.
+            self.assertEqual(up.kwargs['env']['SIMULITH_SPEED'], 'max')
             self.assertIn('-v', run.call_args.args[0])
 
     def test_transport_error_still_retains_logs_and_stops_compose(self):

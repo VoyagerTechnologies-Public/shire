@@ -36,7 +36,7 @@ Run `make cfg` after changing `build/active.yaml`.
 | `make mold COMP=<name>` | Create a component scaffold from the Demo component. |
 | `make test-sim` | Clean and run simulator tests selected by the existing `build/build.yaml` snapshot. |
 | `make test-simulith` | Clean and run the standalone Simulith core tests. |
-| `make test-fsw` | Clean, regenerate configuration, and run the cFS and application tests. |
+| `make test-fsw` | Clean, regenerate the nominal configuration, and run the cFS and application tests. |
 | `make complexity` | Write the informational cyclomatic complexity report to `build/coverage-complexity.txt` inside the build image. |
 | `make perf-smoke` | Build and run one short synchronized diagnostic trial. |
 | `make perf` | Build and run the full-output reference, 1x/25x/50x trials, and three >50x unbounded trials. |
